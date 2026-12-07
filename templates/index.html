@@ -7,32 +7,36 @@
   <meta name="description" content="從靜宜大學課綱查詢系統即時抓課程，看修課餘額，把想修的課排成一週課表，衝堂一眼看出來。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
   <a class="skip" href="#results-panel">跳到查詢結果</a>
 
-  <header class="topbar">
-    <div class="container topbar__inner">
-      <a class="wordmark" href="/" aria-label="靜宜預排課，回首頁">靜宜預排課</a>
-      <p class="topbar__phase"><span class="label">即時餘額</span> <span id="phase">讀取中</span></p>
+  <header class="hero">
+    <img class="hero__photo" src="{{ url_for('static', filename='img/campus.jpg') }}" alt="靜宜大學校園建築" width="960" height="640">
+    <div class="container hero__inner">
+      <a class="wordmark" href="/" aria-label="靜宜預排課，回首頁">
+        <span class="wordmark__mark" aria-hidden="true">排</span>靜宜預排課
+      </a>
+      <h1>排一張不衝堂的課表</h1>
+      <p class="hero__lead">從課綱系統即時查課，看剩餘名額，滑過課程就知道它落在哪一格。</p>
+      <form class="search" id="quick-form" role="search">
+        <label class="visually-hidden" for="quick-q">課程或老師名稱</label>
+        <svg class="search__icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input class="search__input" id="quick-q" name="q" type="search" placeholder="輸入課程或老師名稱，例如 微積分" maxlength="50" autocomplete="off">
+        <button class="btn btn--primary" type="submit">查詢</button>
+        <button class="btn btn--ghost" type="button" id="open-filters" aria-haspopup="dialog">查詢條件<span class="btn__count" id="filter-count" hidden></span></button>
+      </form>
+      <p class="hero__phase"><span class="pill">即時餘額</span> <span id="phase">讀取中</span></p>
     </div>
   </header>
 
   <main class="container workspace">
     <!-- 左：查詢 -->
-    <section class="panel panel--search" id="results-panel" aria-labelledby="search-title">
-      <div class="panel__head">
-        <h1 id="search-title">找課</h1>
-        <form class="quick" id="quick-form" role="search">
-          <label class="quick__label" for="quick-q">課程或老師名稱</label>
-          <div class="quick__row">
-            <input class="field" id="quick-q" name="q" type="search" placeholder="微積分、資料結構" maxlength="50" autocomplete="off">
-            <button class="btn btn--primary" type="submit">查詢</button>
-            <button class="btn" type="button" id="open-filters" aria-haspopup="dialog">查詢條件<span class="btn__count" id="filter-count" hidden></span></button>
-          </div>
-        </form>
+    <section class="card panel panel--search" id="results-panel" aria-labelledby="search-title">
+      <div class="card__head">
+        <h2 id="search-title">查詢結果</h2>
       </div>
 
       <div class="results-bar" hidden>
@@ -45,7 +49,7 @@
 
       <div class="results" id="results">
         <div class="state" id="state-start">
-          <h2>先找幾門課</h2>
+          <h3>先找幾門課</h3>
           <p>輸入課程或老師名稱，或打開查詢條件，用學期、星期、節次、開課單位慢慢篩。</p>
           <button class="btn" type="button" data-open-filters>打開查詢條件</button>
         </div>
@@ -54,7 +58,7 @@
     </section>
 
     <!-- 右：課表 -->
-    <aside class="panel panel--plan" aria-labelledby="plan-title">
+    <aside class="card panel panel--plan" aria-labelledby="plan-title">
       <div class="plan-head">
         <h2 id="plan-title">我的課表</h2>
         <p class="plan-head__sem" id="plan-sem"></p>

@@ -128,7 +128,7 @@ async function loadResults(fetcher, yearsem, label) {
   } catch (err) {
     state.results = null;
     $(".results-bar").hidden = true;
-    box.innerHTML = `<div class="state state--error"><h2>課綱系統沒有回應</h2><p>${esc(err.message)}。學校網站偶爾會忙，等幾秒再試。</p><button class="btn" type="button" id="retry">再試一次</button></div>`;
+    box.innerHTML = `<div class="state state--error"><h3>課綱系統沒有回應</h3><p>${esc(err.message)}。學校網站偶爾會忙，等幾秒再試。</p><button class="btn" type="button" id="retry">再試一次</button></div>`;
     $("#retry").addEventListener("click", () => loadResults(fetcher, yearsem, label));
   } finally {
     box.removeAttribute("aria-busy");
@@ -199,7 +199,7 @@ function renderResults() {
 
   if (!courses.length || !list.length) {
     const filtered = courses.length > 0;
-    box.innerHTML = `<div class="state"><h2>${filtered ? "篩選後沒有課" : "沒有符合的課程"}</h2>
+    box.innerHTML = `<div class="state"><h3>${filtered ? "篩選後沒有課" : "沒有符合的課程"}</h3>
       <p>${filtered ? "目前的課都會衝堂或已額滿，取消上面的勾選就會再出現。" : "放寬條件再試一次，例如拿掉節次、大樓或開課班級。"}</p>
       <button class="btn" type="button" data-open-filters>修改查詢條件</button></div>`;
     return;
@@ -642,7 +642,7 @@ async function init() {
     renderPlan();
     await restoreFromUrl();
   } catch (err) {
-    $("#results").innerHTML = `<div class="state state--error"><h2>讀不到課綱系統</h2><p>${esc(err.message)}。確認電腦能連上 mypu.pu.edu.tw，再重新整理這一頁。</p><button class="btn" type="button" onclick="location.reload()">重新整理</button></div>`;
+    $("#results").innerHTML = `<div class="state state--error"><h3>讀不到課綱系統</h3><p>${esc(err.message)}。確認電腦能連上 mypu.pu.edu.tw，再重新整理這一頁。</p><button class="btn" type="button" onclick="location.reload()">重新整理</button></div>`;
     renderPlan();
   }
 }
