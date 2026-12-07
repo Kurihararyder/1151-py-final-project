@@ -21,19 +21,134 @@
 - **存檔**：方案存成 `data/plans/方案名稱.json`，之後可以載入；也能匯出 CSV（Excel 開得了）或直接列印課表。目前的課表會自動記在瀏覽器裡，重新整理不會不見。
 - **網址記住查詢條件**：查詢後網址會帶上條件，複製網址給同學就能看到同樣的結果。
 
-## 執行
+## 安裝
 
-需要 Python 3.10 以上。
+### 1. 先準備好
+
+| 需要 | 版本 | 下載 |
+| --- | --- | --- |
+| Python | 3.10 以上 | <https://www.python.org/downloads/> |
+| Git | 任何版本 | <https://git-scm.com/downloads>（不想裝 Git 也可以，見下面「下載 ZIP」） |
+
+Windows 安裝 Python 時，第一個畫面要勾 **Add python.exe to PATH**，不然終端機會找不到 `python`。
+
+裝好後打開終端機確認版本（Windows 用「PowerShell」，macOS 用「終端機」）：
+
+```bash
+python --version
+```
+
+```bash
+git --version
+```
+
+macOS 如果顯示 `command not found: python`，後面的指令把 `python` 換成 `python3`、`pip` 換成 `pip3`。
+
+### 2. 下載專案
+
+```bash
+git clone https://github.com/Kurihararyder/1151-py-final-project.git
+```
+
+```bash
+cd 1151-py-final-project
+```
+
+**下載 ZIP**：沒有 Git 的話，到 GitHub 專案頁按綠色的 **Code** → **Download ZIP**，解壓縮後在終端機用 `cd` 進到那個資料夾。之後要更新就得重新下載一次 ZIP。
+
+### 3. 建立虛擬環境
+
+虛擬環境會把這個專案用的套件裝在專案資料夾裡的 `.venv`，不會影響電腦上其他 Python 程式。
+
+**Windows（PowerShell）**
+
+```powershell
+python -m venv .venv
+```
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+如果出現「因為這個系統上已停用指令碼執行」，先執行下面這行，再重新啟用一次：
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+**macOS / Linux**
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+source .venv/bin/activate
+```
+
+啟用成功後，終端機每一行最前面會出現 `(.venv)`。之後每次打開新的終端機，都要先 `cd` 到專案資料夾再啟用一次。
+
+### 4. 安裝套件
 
 ```bash
 pip install -r requirements.txt
 ```
 
+會裝 Flask、requests、BeautifulSoup、lxml 和 pytest。
+
+### 5. 啟動
+
 ```bash
 python app.py
 ```
 
-打開瀏覽器到 <http://127.0.0.1:5000>。
+看到 `Running on http://127.0.0.1:5000` 後，用瀏覽器打開 <http://127.0.0.1:5000>。要關掉伺服器，在終端機按 `Ctrl + C`。
+
+**5000 埠被占用**（macOS 常見，因為 AirPlay 接收器用了 5000）：換一個埠啟動，然後打開 <http://127.0.0.1:5001>。
+
+macOS / Linux：
+
+```bash
+PORT=5001 python app.py
+```
+
+Windows（PowerShell）：
+
+```powershell
+$env:PORT=5001; python app.py
+```
+
+## 更新
+
+專案有新版本時，在專案資料夾裡依序執行：
+
+```bash
+git pull
+```
+
+先啟用虛擬環境（Windows 是 `.venv\Scripts\Activate.ps1`，macOS / Linux 是 `source .venv/bin/activate`），再更新套件：
+
+```bash
+pip install -r requirements.txt --upgrade
+```
+
+最後重新啟動伺服器：如果它還開著，先按 `Ctrl + C` 關掉，再執行 `python app.py`。瀏覽器按 `Ctrl + Shift + R`（macOS 是 `Cmd + Shift + R`）強制重新整理，才會載入新的樣式。
+
+存好的方案在 `data/plans/`，`git pull` 不會動到它們。
+
+如果 `git pull` 說本機有修改、無法合併，可以先把你的修改暫存起來再更新（之後用 `git stash pop` 拿回來）：
+
+```bash
+git stash
+```
+
+```bash
+git pull
+```
+
+## 其他指令
+
+以下都要先啟用虛擬環境。
 
 ### 命令列爬蟲
 
@@ -95,3 +210,4 @@ data/plans/             存檔的方案
 - 這是預排工具，正式選課還是要到學校的選課系統。
 - 課程資料快取 10 分鐘、餘額快取 1 分鐘。
 - 舊學期的課綱系統不提供餘額，表格會顯示「無資料」。
+- 電腦要能連上 `mypu.pu.edu.tw` 和 `alcat.pu.edu.tw`。打開網頁卻顯示「讀不到課綱系統」，通常是網路斷了或學校網站暫時沒回應，等一下再重新整理。
