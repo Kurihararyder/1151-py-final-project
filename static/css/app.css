@@ -22,8 +22,8 @@ h3 { font-size: var(--text-md); line-height: 1.4; }
 .hero__photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% 35%; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--color-hero-shade) 0%, var(--color-hero-shade) 30%, var(--color-hero-shade-2) 85%); }
 .hero__inner { display: grid; justify-items: start; gap: var(--space-md); padding-block: var(--space-lg) var(--space-xl); }
-.wordmark { display: inline-flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-lg); color: inherit; font-weight: 700; font-size: var(--text-lg); text-decoration: none; }
-.wordmark__mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-input); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); }
+.wordmark { display: inline-flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-lg); color: inherit; font-weight: 700; font-size: var(--text-lg); text-decoration: none; }
+.wordmark__emblem { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: var(--color-surface); box-shadow: 0 0 0 2px var(--color-glass-line); }
 .wordmark:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 .wordmark:focus-visible { outline-color: var(--color-hero-ink); }
 .hero__lead { max-width: 34em; font-size: var(--text-lead); color: var(--color-hero-muted); }

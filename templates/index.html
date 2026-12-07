@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>靜宜預排課｜查課、看餘額、排出不衝堂的課表</title>
   <meta name="description" content="從靜宜大學課綱查詢系統即時抓課程，看修課餘額，把想修的課排成一週課表，衝堂一眼看出來。">
+  <link rel="icon" href="{{ url_for('static', filename='img/pu-emblem.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -17,7 +18,7 @@
     <img class="hero__photo" src="{{ url_for('static', filename='img/campus.jpg') }}" alt="靜宜大學校園建築" width="960" height="640">
     <div class="container hero__inner">
       <a class="wordmark" href="/" aria-label="靜宜預排課，回首頁">
-        <span class="wordmark__mark" aria-hidden="true">排</span>靜宜預排課
+        <img class="wordmark__emblem" src="{{ url_for('static', filename='img/pu-emblem.png') }}" alt="" width="48" height="48">靜宜預排課
       </a>
       <h1>排一張不衝堂的課表</h1>
       <p class="hero__lead">從課綱系統即時查課，看剩餘名額，滑過課程就知道它落在哪一格。</p>
@@ -110,7 +111,7 @@
   </main>
 
   <footer class="container source-note">
-    <p>課程資料即時取自<a href="https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/" target="_blank" rel="noopener">靜宜大學課綱查詢系統</a>，餘額取自<a href="https://alcat.pu.edu.tw/choice/q_person.php" target="_blank" rel="noopener">即時修課人數查詢</a>。這裡只做預排，正式選課請到學校選課系統。</p>
+    <p>課程資料即時取自<a href="https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/" target="_blank" rel="noopener">靜宜大學課綱查詢系統</a>，餘額取自<a href="https://alcat.pu.edu.tw/choice/q_person.php" target="_blank" rel="noopener">即時修課人數查詢</a>。這是 Python 課的期末專題，不是學校官方系統；這裡只做預排，正式選課請到學校選課系統。</p>
   </footer>
 
   <!-- 查詢條件（欄位與課綱查詢系統相同） -->
