@@ -19,16 +19,6 @@ def busy_from_csv(f):
     return busy[:5]
 
 
-def demo(n, seed=0):
-    """示範資料：每人 4 門隨機的 3 小時課。"""
-    rng = np.random.default_rng(seed)
-    busy = np.zeros((n, 5, 24), bool)
-    for p in range(n):
-        for d, h in zip(rng.integers(0, 5, 4), rng.integers(8, 16, 4)):
-            busy[p, d, h:h + 3] = True
-    return busy
-
-
 # ② 適應度：染色體 pop[N, 時段S, 每班K] = 人員編號
 def fitness(pop, busy, vet, H):
     """回傳 (各類硬衝突 [4, N], 成本 [N])；成本越低越好。busy: [P, S]，vet: [P] bool，H: 每天時段數。"""
@@ -77,14 +67,18 @@ def plot(hist):
     end = f"第 {zero[0] + 1} 代歸零" if len(zero) else f"第 {len(total)} 代剩 {total[-1]} 個"
     fig = Figure(figsize=(8, 3.5), layout="constrained")
     ax = fig.subplots()
-    ax.plot(np.arange(1, len(total) + 1), total)
+    ax.plot(np.arange(1, len(total) + 1), total, color="#1d6b64", lw=2)
+    ax.spines[["top", "right"]].set_visible(False)
     ax.set(title=f"第 1 代衝突 {total[0]} 個 → {end}", xlabel="世代", ylabel="硬限制衝突數")
     ax.grid(alpha=0.3)
     return fig
 
 
 def to_table(best, names, H, h0):
-    grid = [["、".join(dict.fromkeys(names[p] for p in best[d * H + i])) for d in range(5)] for i in range(H)]
+    def cell(people):
+        people = list(dict.fromkeys(names[p] for p in people))
+        return "、".join(people) + (f"（缺 {len(best[0]) - len(people)} 人）" if len(people) < len(best[0]) else "")
+    grid = [[cell(best[d * H + i]) for d in range(5)] for i in range(H)]
     return pd.DataFrame(grid, index=[f"{h0 + i:02d}:10" for i in range(H)], columns=[f"星期{d}" for d in DAYS])
 
 

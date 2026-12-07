@@ -19,20 +19,35 @@ def _session():
     return s, r.text
 
 
-def semesters():
-    """{'1151': '115-1學期', ...}，從查詢頁的下拉選單讀。"""
+def _post(endpoint, **data):
+    """跟網頁一樣：每次先拿 CSRF token 再 POST。"""
+    s = _session()[0]
+    data["csrf_token"] = s.get(BASE + "getCsrfToken", timeout=20).json()["csrf_token"]
+    r = s.post(BASE + endpoint, data=data, timeout=60)
+    r.raise_for_status()
+    return r.json()
+
+
+def form():
+    """查詢頁所有下拉選單：{'weekand': {'': '不限', '1': '星期一', …}, 'fullYearsem': {'1151': '115-1學期', …}, …}"""
     page = _session()[1]
-    menu = re.search(r'id="fullYearsem".*?</select>', page, re.S)[0]
-    return dict(re.findall(r'value="(\d+)"[^>]*>\s*([^<]+?)\s*<', menu))
+    return {sid: {v: html.unescape(t) for v, t in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>\s*([^<]*?)\s*<', body)}
+            for sid, body in re.findall(r'<select[^>]*id="(\w+)"[^>]*>(.*?)</select>', page, re.S)}
+
+
+def units(sem):
+    return {"": "不限"} | {u["dep1"]: html.unescape(u["offerUnitName"]) for u in _post("fetchOfferUnit", fullYearsem=sem)}
+
+
+def classes(sem, unit):
+    return {"": "不限"} | {c["class"] + c["team"]: c["cla_cn"] for c in _post("fetchOfferClass", fullYearsem=sem, offerUnit=unit)}
 
 
 def search(**criteria):
-    """欄位同網頁表單：fullYearsem, selectionCode, weekand, classHour, courseName, teaName…；跟網頁一樣只送有填的欄位。"""
-    s = _session()[0]
-    token = s.get(BASE + "getCsrfToken", timeout=20).json()["csrf_token"]
-    r = s.post(BASE + "fullSearch", data={"category": "1", **{k: v for k, v in criteria.items() if v}, "csrf_token": token}, timeout=60)
-    r.raise_for_status()
-    return pd.DataFrame(r.json()["courseResult"], columns=list(COLS)).rename(columns=COLS).fillna("").map(html.unescape)
+    """欄位同網頁表單（fullYearsem, selectionCode, weekand, classHour, courseBuilding, courseType, courseName, teaName,
+    offerUnit, offerClass, category, language）；跟網頁一樣只送有填的欄位。"""
+    rows = _post("fullSearch", **{k: v for k, v in criteria.items() if v})["courseResult"]
+    return pd.DataFrame(rows, columns=list(COLS)).rename(columns=COLS).fillna("").map(html.unescape)
 
 
 def slots(place_time):

@@ -1,0 +1,17 @@
+# 配色取自 static/campus.jpg：玻璃帷幕的深青綠、建築石材的米白
+[theme]
+base = "light"
+primaryColor = "#1d6b64"
+backgroundColor = "#f6f3ed"
+secondaryBackgroundColor = "#ede7dc"
+textColor = "#1f2a2b"
+borderColor = "#e2d9c8"
+baseRadius = "0.6rem"
+font = "Noto Sans TC:https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap"
+headingFont = "Noto Serif TC:https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap"
+
+[server]
+enableStaticServing = true  # static/campus.jpg → app/static/campus.jpg
+
+[client]
+toolbarMode = "minimal"

@@ -12,11 +12,12 @@ streamlit run app.py
 
 ## 怎麼用
 
-1. **匯入課表**：每人上傳一個課表 CSV，檔名就是姓名（例如 `王小明.csv`）。格式是匯入 Google 日曆用的那種，要有 `Start Date`、`Start Time` 兩欄。沒有檔案也可以用側欄的「示範人員」直接試。
-   - 或切到「從靜宜課綱系統勾選」：用跟[課綱查詢系統](https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/)一樣的條件查課（學期、選課代號、星期、節次、課名、老師），勾選表格左邊的框按「加入預選」，換條件再查可以繼續加。下面會排出週課表並標出衝堂，填姓名按「加入排班人員」就變成一位排班人員。
+1. **匯入課表**，兩種方式：
+   - **從靜宜課綱系統勾選**：查詢條件跟[課綱查詢系統](https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/)一模一樣（學期別、選課代號、星期、節次、大樓、修別、課程名稱、授課教師、開課單位、開課班級、課程種類、語言）。勾選表格左邊的框按「加入預選」，換條件再查可以繼續加；下面會排出週課表並標出衝堂。填姓名按「加入排班人員」，預選清空，換下一個人。
+   - **上傳課表 CSV**：每人一個檔，檔名就是姓名（例如 `王小明.csv`）。格式是匯入 Google 日曆用的那種，要有 `Start Date`、`Start Time` 兩欄。
 2. **勾老手**：右邊熱度表是每個時段沒課的人數，紅色代表人手吃緊。
-3. **預選固定班**（選填）：指定某人一定排在某個時段，演算法只會排其他位置。
-4. **開始演化**：看收斂曲線、班表、每人班數，下載 Excel。
+3. **指定固定班**（選填）：指定某人一定排在某個時段，演算法只會排其他位置。
+4. **開始排班**：看班表、每人班數，下載 Excel。收斂曲線在「演算法收斂過程」裡。
 
 ## 演算法
 
@@ -38,7 +39,7 @@ streamlit run app.py
 
 | 負責 | 程式位置 |
 |---|---|
-| 染色體結構與資料匯入 | `ga.py` ① `busy_from_csv`、`demo`；`pu.py` 課綱系統查詢與時間解析 |
+| 染色體結構與資料匯入 | `ga.py` ① `busy_from_csv`；`pu.py` 課綱系統查詢與時間解析 |
 | 適應度函式（硬/軟限制） | `ga.py` ② `fitness` |
 | 交配與突變演化核心 | `ga.py` ③ `evolve` |
 | Streamlit 前端與參數滑桿 | `app.py` |
@@ -46,6 +47,8 @@ streamlit run app.py
 
 測試：`pytest`
 
-`pu.py` 怎麼抓的：課綱查詢頁按「送出查詢」時，會先 GET `getCsrfToken` 拿 token，再 POST `fullSearch`（只帶有填的欄位，外加修別 `category=1`），回傳 JSON。「時間地點」像 `一  5：格倫108; 6、 7：格倫127`，第 1–4 節是 8–11 點，第 5–13 節是 13–21 點，沒寫星期的段落沿用前一段。
+`pu.py` 怎麼抓的：課綱查詢頁按「送出查詢」時，會先 GET `getCsrfToken` 拿 token，再 POST `fullSearch`（只帶有填的欄位）；開課單位、開課班級的選單來自 `fetchOfferUnit`、`fetchOfferClass`，其他下拉選單直接讀查詢頁，回傳 JSON。「時間地點」像 `一  5：格倫108; 6、 7：格倫127`，第 1–4 節是 8–11 點，第 5–13 節是 13–21 點，沒寫星期的段落沿用前一段。
+
+外觀設定在 `.streamlit/config.toml`（配色、字型），橫幅照片是 `static/campus.jpg`（攝影：LegoLee，取自 Wikimedia Commons，公開使用前請確認授權並保留署名）。
 
 部署到 Streamlit Cloud 時，圖表中文要字型：在專案根目錄加一個 `packages.txt`，內容寫 `fonts-noto-cjk`。

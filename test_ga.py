@@ -23,7 +23,8 @@ def test_fitness_counts_each_rule():
 
 
 def test_evolve_solves_and_keeps_locks():
-    busy = ga.demo(10)[:, :, 8:14].reshape(10, -1)
+    busy = np.random.default_rng(0).random((10, 30)) < 0.2  # 10 人、5 天 × 6 節，約兩成時間有課
+    busy[5, 0] = False  # 預選的人在那節要沒課
     vet = np.arange(10) % 2 == 0
     best, hist = ga.evolve(busy, vet, K=2, H=6, locks=[(0, 0, 5)], gens=300, seed=1)
     assert hist[-1].sum() == 0 and best[0, 0] == 5
