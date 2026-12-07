@@ -14,6 +14,7 @@ from flask import Flask, Response, jsonify, render_template, request
 
 from pu_course import CatalogError, CourseCatalog, PlanStore, SeatsChecker, SeatsError, find_conflicts
 from pu_course.catalog import FILTER_FIELDS
+from pu_course.timeslot import PERIOD_TIMES
 
 ROOT = Path(__file__).resolve().parent
 
@@ -45,7 +46,8 @@ def index():
 
 @app.get("/api/options")
 def options():
-    return jsonify(catalog.options())
+    times = {p: {"start": a, "end": b} for p, (a, b) in PERIOD_TIMES.items()}
+    return jsonify({**catalog.options(), "periodTimes": times})
 
 
 @app.get("/api/units")

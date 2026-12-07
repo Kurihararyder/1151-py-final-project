@@ -19,7 +19,13 @@ const state = {
   checking: new Set(),
   preview: null,
   undo: null,
+  periodTimes: {},        // 節次 → { start, end }，由 /api/options 提供
 };
+
+function periodRange(first, last = first) {
+  const a = state.periodTimes[first], b = state.periodTimes[last];
+  return a && b ? `${a.start}–${b.end}` : "";
+}
 
 // ---------- API ----------
 
@@ -249,7 +255,7 @@ function runsOf(course, periods) {
     for (const i of idxs.slice(1).concat(Infinity)) {
       if (i !== prev + 1) {
         const rooms = [...new Set(idxs.filter((x) => x >= start && x <= prev).map((x) => cells.get(x)))];
-        runs.push({ course, day, start, end: prev, rooms });
+        runs.push({ course, day, start, end: prev, rooms, periods });
         start = i;
       }
       prev = i;
@@ -296,7 +302,9 @@ function renderTimetable() {
   const parts = [`<div class="tt-corner" role="presentation"></div>`];
   days.forEach((d, i) => parts.push(`<div class="tt-day" role="columnheader" style="grid-column:${i + 2};grid-row:1">${DAYS[d - 1]}</div>`));
   periods.forEach((p, r) => {
-    parts.push(`<div class="tt-period${p === "N" ? " tt-period--noon" : ""}" role="rowheader" style="grid-column:1;grid-row:${r + 2}">${p === "N" ? "午" : p}</div>`);
+    const time = state.periodTimes[p];
+    const label = p === "N" ? "午" : p;
+    parts.push(`<div class="tt-period${p === "N" ? " tt-period--noon" : ""}" role="rowheader" style="grid-column:1;grid-row:${r + 2}"${time ? ` title="第 ${label} 節 ${time.start}–${time.end}"` : ""}>${label}${time ? `<small>${time.start}</small>` : ""}</div>`);
     days.forEach((_, i) => parts.push(`<div class="tt-cell" style="grid-column:${i + 2};grid-row:${r + 2}"></div>`));
   });
 
@@ -325,7 +333,9 @@ function renderTimetable() {
 function blockHtml(run, days, clashClass, kind, badge = "") {
   const c = run.course;
   const col = days.indexOf(run.day) + 2;
-  const title = `${c.code} ${c.name}｜${c.placeTime}`;
+  const periods = run.periods || [];
+  const when = periodRange(periods[run.start], periods[run.end]);
+  const title = `${c.code} ${c.name}｜${c.placeTime}${when ? `｜${when}` : ""}`;
   const tag = badge || (clashClass ? "衝堂" : "");
   return `<div class="block ${kind} ${clashClass}" role="cell" title="${esc(title)}"
     style="grid-column:${col};grid-row:${run.start + 2} / ${run.end + 3};--lane:${run.lane};--lanes:${run.lanes}">
@@ -634,7 +644,9 @@ async function init() {
   loadPlanList();
 
   try {
-    const options = await api("/api/options");
+    const { periodTimes, ...options } = await api("/api/options");
+    state.periodTimes = periodTimes || {};
+    options.classHour = options.classHour.map((o) => (state.periodTimes[o.value] ? { ...o, label: `${o.label}（${periodRange(o.value)}）` } : o));
     for (const [id, list] of Object.entries(options)) {
       if (id !== "offerUnit") fillSelect(document.getElementById(id), list);
     }

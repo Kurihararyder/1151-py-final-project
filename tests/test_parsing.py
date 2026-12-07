@@ -66,3 +66,12 @@ def test_seats_page_unknown_code():
 def test_escaped_html_note_becomes_text():
     row = {"selectno": "2535", "courseName": "基礎程式設計", "course_note": "資訊學院A班，&lt;a href=&quot;https://example.com&quot;&gt;課程網站&lt;/a&gt;"}
     assert to_course(row)["note"] == "資訊學院A班， 課程網站"
+
+
+def test_period_times_are_in_order():
+    from pu_course.timeslot import PERIOD_TIMES
+    order = [PERIOD_TIMES[p] for p in sorted(PERIOD_TIMES, key=int)]
+    starts = [s for s, _ in order]
+    assert starts == sorted(starts)
+    for start, end in order:
+        assert start < end

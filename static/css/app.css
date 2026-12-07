@@ -150,10 +150,11 @@ select.field { appearance: none; padding-right: var(--space-xl); background-imag
 
 /* 課表 */
 .timetable-wrap { margin-top: var(--space-md); overflow-x: auto; }
-.timetable { --rows: 9; --days: 5; position: relative; display: grid; grid-template-columns: 2.25rem repeat(var(--days), minmax(4.5rem, 1fr)); grid-template-rows: 2.25rem repeat(var(--rows), minmax(2.6rem, auto)); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-surface); overflow: hidden; }
+.timetable { --rows: 9; --days: 5; position: relative; display: grid; grid-template-columns: 3.25rem repeat(var(--days), minmax(4.5rem, 1fr)); grid-template-rows: 2.25rem repeat(var(--rows), minmax(2.6rem, auto)); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-surface); overflow: hidden; }
 .tt-day, .tt-period { display: grid; place-items: center; font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); background: var(--color-paper); }
 .tt-day { border-left: 1px solid var(--color-rule); }
-.tt-period { border-top: 1px solid var(--color-rule); font-variant-numeric: tabular-nums; }
+.tt-period { align-content: center; gap: 0; border-top: 1px solid var(--color-rule); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tt-period small { font-size: 0.6875rem; font-weight: 400; color: var(--color-muted); }
 .tt-period--noon { font-size: var(--text-xs); }
 .tt-cell { border-left: 1px solid var(--color-rule); border-top: 1px solid var(--color-rule); }
 .tt-corner { background: var(--color-paper); }
