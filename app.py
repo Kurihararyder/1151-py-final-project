@@ -3,9 +3,73 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import requests
 import streamlit as st
 
 import ga
+import pu
+
+PERIODS = {"": "不限"} | {p: "中午" if p == "99" else f"第{p}節" for p in "1 2 3 4 99 5 6 7 8 9 10 11 12 13".split()}
+search = st.cache_data(ttl=3600, show_spinner="查詢中…")(pu.search)
+semesters = st.cache_data(ttl=86400)(pu.semesters)
+st.session_state.setdefault("seen", {})    # 查過的課：標籤 → (課名, 時間地點)
+st.session_state.setdefault("people", {})  # 用勾選課程建立的人：姓名 → busy
+
+
+def add_picked():
+    f = st.session_state.found.iloc[st.session_state[f"res{st.session_state.n}"].selection.rows]
+    labels = f["選課代號"] + " " + f["課程名稱"] + "｜" + f["時間地點"]
+    st.session_state.seen.update(zip(labels, zip(f["課程名稱"], f["時間地點"])))
+    st.session_state.cart = list(dict.fromkeys(st.session_state.get("cart", []) + labels.tolist()))
+
+
+def catalog():
+    try:
+        sems = semesters()
+    except requests.RequestException as e:
+        return st.error(f"連不到靜宜課綱系統：{e}")
+    c = st.columns(6)
+    q = dict(fullYearsem=c[0].selectbox("學期別", list(sems), format_func=sems.get),
+             selectionCode=c[1].text_input("選課代號", max_chars=10),
+             weekand=c[2].selectbox("星期", ["", *"1234567"], format_func=lambda v: f"星期{pu.WEEK[int(v) - 1]}" if v else "不限"),
+             classHour=c[3].selectbox("節次", list(PERIODS), format_func=PERIODS.get),
+             courseName=c[4].text_input("課程名稱", max_chars=50),
+             teaName=c[5].text_input("授課教師", max_chars=20))
+    if st.button("送出查詢"):
+        if not any(v for k, v in q.items() if k != "fullYearsem"):
+            st.warning("學期以外至少要填一個條件（課綱系統的規定）。")
+        else:
+            try:
+                st.session_state.found = search(**q)
+                st.session_state.n = st.session_state.get("n", 0) + 1  # 新查詢用新的表格 key，勾選才不會沿用上一次的列號
+            except (requests.RequestException, ValueError, KeyError) as e:
+                st.error(f"查詢失敗：{e}")
+    if "found" in st.session_state:
+        st.caption(f"{len(st.session_state.found)} 筆，勾選左邊的框再按「加入預選」，可以換條件再查、繼續加。")
+        st.dataframe(st.session_state.found, on_select="rerun", selection_mode="multi-row", hide_index=True, key=f"res{st.session_state.n}")
+        st.button("➕ 勾選的課加入預選", on_click=add_picked)
+    cart = st.multiselect("預選課程（按 × 移除）", list(st.session_state.seen), key="cart")
+    cells = {}
+    for label in cart:
+        name, place_time = st.session_state.seen[label]
+        for k in pu.slots(place_time):
+            cells.setdefault(k, []).append(name)
+    if not cells:
+        return
+    clash = [f"星期{pu.WEEK[d]} {h:02d}:10" for (d, h), v in cells.items() if len(v) > 1]
+    if clash:
+        st.warning("衝堂：" + "、".join(clash))
+    table = pd.DataFrame("", index=[f"{h:02d}:10" for h in range(8, 22)], columns=[f"星期{d}" for d in pu.WEEK])
+    for (d, h), v in cells.items():
+        table.iat[h - 8, d] = "、".join(v)
+    st.dataframe(table)
+    c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
+    who = c1.text_input("這是誰的課表？")
+    if c2.button("加入排班人員", disabled=not who):
+        b = np.zeros((7, 24), bool)
+        b[tuple(np.array(list(cells)).T)] = True
+        st.session_state.people[who] = b[:5]
+
 
 st.set_page_config("靜宜排班神器", "🧬", layout="wide")
 st.title("🧬 靜宜大學自動排班神器")
@@ -24,7 +88,10 @@ H = h1 - h0 + 1
 times = [f"{h:02d}:10" for h in range(h0, h1 + 1)]
 
 st.subheader("① 匯入課表")
-files = st.file_uploader("e 校園匯出的課表 CSV，一人一檔，檔名就是姓名", type="csv", accept_multiple_files=True)
+tab_csv, tab_pu = st.tabs(["上傳課表 CSV", "從靜宜課綱系統勾選"])
+files = tab_csv.file_uploader("e 校園匯出的課表 CSV，一人一檔，檔名就是姓名", type="csv", accept_multiple_files=True)
+with tab_pu:
+    catalog()
 names, busy = [], []
 for f in files:
     try:
@@ -32,6 +99,8 @@ for f in files:
         names.append(Path(f.name).stem)
     except Exception as e:
         st.error(f"{f.name} 不是 e 校園課表格式：{e}")
+names += list(st.session_state.people)
+busy += list(st.session_state.people.values())
 busy += list(ga.demo(n_demo))
 names += [f"示範{i + 1}" for i in range(n_demo)]
 if not names:
