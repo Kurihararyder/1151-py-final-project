@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>靜宜預排課｜查課、看餘額、排出不衝堂的課表</title>
+  <meta name="description" content="從靜宜大學課綱查詢系統即時抓課程，看修課餘額，把想修的課排成一週課表，衝堂一眼看出來。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <a class="skip" href="#results-panel">跳到查詢結果</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="wordmark" href="/" aria-label="靜宜預排課，回首頁">靜宜預排課</a>
+      <p class="topbar__phase"><span class="label">即時餘額</span> <span id="phase">讀取中</span></p>
+    </div>
+  </header>
+
+  <main class="container workspace">
+    <!-- 左：查詢 -->
+    <section class="panel panel--search" id="results-panel" aria-labelledby="search-title">
+      <div class="panel__head">
+        <h1 id="search-title">找課</h1>
+        <form class="quick" id="quick-form" role="search">
+          <label class="quick__label" for="quick-q">課程或老師名稱</label>
+          <div class="quick__row">
+            <input class="field" id="quick-q" name="q" type="search" placeholder="微積分、資料結構" maxlength="50" autocomplete="off">
+            <button class="btn btn--primary" type="submit">查詢</button>
+            <button class="btn" type="button" id="open-filters" aria-haspopup="dialog">查詢條件<span class="btn__count" id="filter-count" hidden></span></button>
+          </div>
+        </form>
+      </div>
+
+      <div class="results-bar" hidden>
+        <p class="results-bar__meta" id="results-meta" aria-live="polite"></p>
+        <div class="results-bar__toggles" id="result-toggles" hidden>
+          <label class="check"><input type="checkbox" id="only-free"> 不顯示會衝堂的課</label>
+          <label class="check"><input type="checkbox" id="only-open"> 只看還有餘額</label>
+        </div>
+      </div>
+
+      <div class="results" id="results">
+        <div class="state" id="state-start">
+          <h2>先找幾門課</h2>
+          <p>輸入課程或老師名稱，或打開查詢條件，用學期、星期、節次、開課單位慢慢篩。</p>
+          <button class="btn" type="button" data-open-filters>打開查詢條件</button>
+        </div>
+      </div>
+      <noscript><p class="state">這個系統需要啟用 JavaScript 才能查課與排課表。</p></noscript>
+    </section>
+
+    <!-- 右：課表 -->
+    <aside class="panel panel--plan" aria-labelledby="plan-title">
+      <div class="plan-head">
+        <h2 id="plan-title">我的課表</h2>
+        <p class="plan-head__sem" id="plan-sem"></p>
+      </div>
+
+      <dl class="figures">
+        <div><dt>課程</dt><dd><span class="figure" id="fig-count">0</span> 門</dd></div>
+        <div><dt>學分</dt><dd><span class="figure" id="fig-credit">0</span></dd></div>
+        <div><dt>衝堂</dt><dd><span class="figure" id="fig-clash">0</span> 節</dd></div>
+      </dl>
+
+      <div class="timetable-wrap">
+        <div class="timetable" id="timetable" role="table" aria-label="一週課表"></div>
+      </div>
+      <ul class="legend" aria-label="顏色說明">
+        <li><span class="swatch swatch--required"></span>必修</li>
+        <li><span class="swatch swatch--elective"></span>選修</li>
+        <li><span class="swatch swatch--general"></span>通識</li>
+      </ul>
+
+      <div class="plan-list">
+        <div class="plan-list__head">
+          <h3>已選課程</h3>
+          <button class="btn btn--small" type="button" id="refresh-seats">更新即時餘額</button>
+        </div>
+        <ol id="plan-courses"></ol>
+        <p class="status" id="plan-status" role="status"></p>
+      </div>
+
+      <div class="plan-files">
+        <h3>方案</h3>
+        <form class="plan-files__row" id="save-form">
+          <label class="visually-hidden" for="plan-name">方案名稱</label>
+          <input class="field" id="plan-name" name="plan-name" placeholder="方案名稱，例如 A 案" maxlength="40" autocomplete="off" required>
+          <button class="btn" type="submit">存檔</button>
+        </form>
+        <form class="plan-files__row" id="load-form">
+          <label class="visually-hidden" for="plan-select">已存方案</label>
+          <select class="field" id="plan-select" name="plan-select"></select>
+          <button class="btn" type="submit">載入</button>
+        </form>
+        <div class="plan-files__actions">
+          <button class="link-btn" type="button" id="export-csv">匯出 CSV</button>
+          <button class="link-btn" type="button" id="print-plan">列印課表</button>
+          <button class="link-btn" type="button" id="clear-plan">清空課表</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="container source-note">
+    <p>課程資料即時取自<a href="https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/" target="_blank" rel="noopener">靜宜大學課綱查詢系統</a>，餘額取自<a href="https://alcat.pu.edu.tw/choice/q_person.php" target="_blank" rel="noopener">即時修課人數查詢</a>。這裡只做預排，正式選課請到學校選課系統。</p>
+  </footer>
+
+  <!-- 查詢條件（欄位與課綱查詢系統相同） -->
+  <dialog class="filters" id="filters" aria-labelledby="filters-title">
+    <form id="filter-form" method="dialog">
+      <header class="filters__head">
+        <h2 id="filters-title">查詢條件</h2>
+        <button class="icon-btn" type="button" data-close aria-label="關閉查詢條件">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.5"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet">
+        <div class="cell c2"><label for="fullYearsem">學期別</label><select class="field" id="fullYearsem" name="fullYearsem"></select></div>
+        <div class="cell c2"><label for="selectionCode">選課代號</label><input class="field" id="selectionCode" name="selectionCode" placeholder="0793" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+        <div class="cell c2"><label for="weekand">星期</label><select class="field" id="weekand" name="weekand"></select></div>
+        <div class="cell c2"><label for="classHour">節次</label><select class="field" id="classHour" name="classHour"></select></div>
+        <div class="cell c2"><label for="courseBuilding">大樓</label><select class="field" id="courseBuilding" name="courseBuilding"></select></div>
+        <div class="cell c2"><label for="courseType">修別</label><select class="field" id="courseType" name="courseType"></select></div>
+
+        <div class="cell c6"><label for="courseName">課程名稱</label><input class="field" id="courseName" name="courseName" placeholder="計算機概論" maxlength="50" autocomplete="off"></div>
+        <div class="cell c6"><label for="teaName">授課教師</label><input class="field" id="teaName" name="teaName" placeholder="教師姓名" maxlength="20" autocomplete="off"></div>
+
+        <div class="cell c3"><label for="offerUnit">開課單位</label><select class="field" id="offerUnit" name="offerUnit"></select></div>
+        <div class="cell c3"><label for="offerClass">開課班級</label><select class="field" id="offerClass" name="offerClass" disabled><option value="">請先選擇開課單位</option></select></div>
+        <div class="cell c3"><label for="category">課程種類</label><select class="field" id="category" name="category"></select></div>
+        <div class="cell c3"><label for="language">語言</label><select class="field" id="language" name="language"></select></div>
+      </div>
+
+      <p class="filters__error" id="filter-error" role="alert"></p>
+
+      <footer class="filters__foot">
+        <button class="btn" type="button" data-close>關閉</button>
+        <div class="filters__foot-end">
+          <button class="btn" type="button" id="reset-filters">清除條件</button>
+          <button class="btn btn--primary" type="submit" id="submit-filters">送出查詢</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

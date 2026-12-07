@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.hallmark/
+
+# 存檔與爬下來的資料留在自己電腦
+data/plans/*.json
+data/courses_*.json
+data/courses_*.csv

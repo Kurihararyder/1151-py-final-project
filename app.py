@@ -1,0 +1,143 @@
+"""靜宜大學預排課系統：Flask 伺服器。
+
+執行：python app.py，然後打開 http://127.0.0.1:5000
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+from pathlib import Path
+
+from flask import Flask, Response, jsonify, render_template, request
+
+from pu_course import CatalogError, CourseCatalog, PlanStore, SeatsChecker, SeatsError, find_conflicts
+from pu_course.catalog import FILTER_FIELDS
+
+ROOT = Path(__file__).resolve().parent
+
+app = Flask(__name__)
+app.json.ensure_ascii = False
+
+catalog = CourseCatalog()
+seats = SeatsChecker()
+plans = PlanStore(ROOT / "data" / "plans")
+
+
+@app.errorhandler(CatalogError)
+@app.errorhandler(SeatsError)
+def upstream_error(exc):
+    return jsonify(error=str(exc)), 502
+
+
+@app.errorhandler(ValueError)
+def bad_request(exc):
+    return jsonify(error=str(exc)), 400
+
+
+@app.get("/")
+def index():
+    return render_template("index.html")
+
+
+# ---------- 查詢條件 ----------
+
+@app.get("/api/options")
+def options():
+    return jsonify(catalog.options())
+
+
+@app.get("/api/units")
+def units():
+    return jsonify(catalog.offer_units(request.args.get("yearsem", "")))
+
+
+@app.get("/api/classes")
+def classes():
+    return jsonify(catalog.offer_classes(request.args.get("yearsem", ""), request.args.get("unit", "")))
+
+
+# ---------- 查詢課程 ----------
+
+@app.post("/api/search")
+def search():
+    filters = request.get_json(silent=True) or {}
+    conditions = [k for k in FILTER_FIELDS if k not in ("fullYearsem", "category") and str(filters.get(k, "")).strip()]
+    if not conditions and str(filters.get("category", "1")) == "1":
+        raise ValueError("請至少填寫一項查詢條件")
+    if len(str(filters.get("courseName", ""))) > 50 or len(str(filters.get("teaName", ""))) > 20:
+        raise ValueError("文字太長，請輸入短一點再查詢")
+    return jsonify(catalog.search(filters))
+
+
+@app.get("/api/quick")
+def quick():
+    keyword = request.args.get("q", "").strip()
+    if not keyword:
+        raise ValueError("請輸入課程或老師名稱")
+    if len(keyword) > 50:
+        raise ValueError("文字太長，請輸入短一點再查詢")
+    return jsonify(catalog.quick_search(request.args.get("yearsem", ""), keyword))
+
+
+# ---------- 即時餘額（alcat.pu.edu.tw） ----------
+
+@app.get("/api/seats/phase")
+def seats_phase():
+    return jsonify(phase=seats.phase())
+
+
+@app.post("/api/seats")
+def seats_many():
+    codes = (request.get_json(silent=True) or {}).get("codes", [])
+    if not isinstance(codes, list) or len(codes) > 40:
+        raise ValueError("一次最多查 40 門課")
+    return jsonify(seats.check_many([str(c) for c in codes]))
+
+
+# ---------- 方案存檔 ----------
+
+@app.get("/api/plans")
+def plan_list():
+    return jsonify(plans.list())
+
+
+@app.get("/api/plans/<name>")
+def plan_load(name):
+    try:
+        return jsonify(plans.load(name))
+    except FileNotFoundError:
+        return jsonify(error=f"找不到方案「{name}」"), 404
+
+
+@app.post("/api/plans")
+def plan_save():
+    body = request.get_json(silent=True) or {}
+    courses = body.get("courses", [])
+    plan = plans.save(str(body.get("name", "")), str(body.get("yearsem", "")), courses, find_conflicts(courses))
+    return jsonify(plan)
+
+
+@app.delete("/api/plans/<name>")
+def plan_delete(name):
+    plans.delete(name)
+    return jsonify(ok=True)
+
+
+@app.post("/api/export.csv")
+def export_csv():
+    body = request.get_json(silent=True) or {}
+    out = io.StringIO()
+    out.write("﻿")  # 讓 Excel 正確顯示中文
+    writer = csv.writer(out)
+    writer.writerow(["選課代號", "課程名稱", "上課班級", "修別", "學分", "授課教師", "時間地點"])
+    for c in body.get("courses", []):
+        teachers = "、".join(t.get("name", "") for t in c.get("teachers", []))
+        writer.writerow([c.get("code"), c.get("name"), c.get("className"), c.get("type"),
+                         c.get("credit"), teachers, c.get("placeTime")])
+    return Response(out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=schedule.csv"})
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
