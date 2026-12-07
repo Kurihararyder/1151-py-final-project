@@ -1,6 +1,6 @@
 """靜宜大學預排課系統：Flask 伺服器。
 
-執行：python app.py，然後打開 http://127.0.0.1:5000（換埠：PORT=5001 python app.py）
+執行：python app.py，然後打開 http://localhost:5000（換埠：PORT=5001 python app.py）
 """
 
 from __future__ import annotations
@@ -143,5 +143,8 @@ def export_csv():
 
 
 if __name__ == "__main__":
-    # macOS 的 AirPlay 常佔用 5000 埠，可以用環境變數 PORT 換一個
-    app.run(debug=True, port=int(os.environ.get("PORT", 5000)))
+    # PORT：5000 被占用時換一個埠。
+    # HOST：WSL 裡的伺服器 Windows 瀏覽器連不到時，改成 0.0.0.0。
+    # 只有在本機（127.0.0.1）才開 debug，對外開放時關掉，避免別人透過錯誤頁執行程式碼。
+    host = os.environ.get("HOST", "127.0.0.1")
+    app.run(host=host, port=int(os.environ.get("PORT", 5000)), debug=host in ("127.0.0.1", "localhost"))

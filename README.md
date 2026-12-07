@@ -22,62 +22,74 @@
 - **存檔**：方案存成 `data/plans/方案名稱.json`，之後可以載入；也能匯出 CSV（Excel 開得了）或直接列印課表。目前的課表會自動記在瀏覽器裡，重新整理不會不見。
 - **網址記住查詢條件**：查詢後網址會帶上條件，複製網址給同學就能看到同樣的結果。
 
-## 安裝
+## 安裝（WSL）
 
-### 1. 先準備好
+我們的示範環境是 Windows 上的 **WSL（Ubuntu）**。下面每一步都寫了要在哪裡輸入：
 
-| 需要 | 版本 | 下載 |
-| --- | --- | --- |
-| Python | 3.10 以上 | <https://www.python.org/downloads/> |
-| Git | 任何版本 | <https://git-scm.com/downloads>（不想裝 Git 也可以，見下面「下載 ZIP」） |
+- **PowerShell**：Windows 開始功能表搜尋「PowerShell」。
+- **Ubuntu 終端機**：開始功能表搜尋「Ubuntu」，或在 PowerShell 輸入 `wsl`。提示字元長得像 `使用者名稱@電腦名稱:~$`。
 
-Windows 安裝 Python 時，第一個畫面要勾 **Add python.exe to PATH**，不然終端機會找不到 `python`。
+除了第 1 步，其他指令都在 **Ubuntu 終端機**裡輸入。
 
-裝好後打開終端機確認版本（Windows 用「PowerShell」，macOS 用「終端機」）：
+### 1. 安裝 WSL（已經裝過就跳過）
+
+在 **PowerShell（以系統管理員身分執行）** 輸入：
+
+```powershell
+wsl --install
+```
+
+裝完重新開機，Ubuntu 會自己打開，要你設定 Linux 的使用者名稱和密碼（輸入密碼時畫面不會顯示字，這是正常的）。這組密碼之後 `sudo` 會用到。
+
+確認版本是 WSL 2（在 PowerShell 輸入）：
+
+```powershell
+wsl -l -v
+```
+
+`VERSION` 那一欄要是 `2`。
+
+### 2. 安裝 Python 和 Git
+
+在 **Ubuntu 終端機** 輸入：
 
 ```bash
-python --version
+sudo apt update
+```
+
+```bash
+sudo apt install -y python3 python3-venv python3-pip git
+```
+
+確認版本（Python 要 3.10 以上，Ubuntu 22.04 和 24.04 內建的都可以）：
+
+```bash
+python3 --version
 ```
 
 ```bash
 git --version
 ```
 
-macOS 如果顯示 `command not found: python`，後面的指令把 `python` 換成 `python3`、`pip` 換成 `pip3`。
+### 3. 下載專案
 
-### 2. 下載專案
+先回到 Linux 的家目錄再下載。不要放在 `/mnt/c/...`（也就是 Windows 的 C 槽），從 WSL 讀寫那裡的檔案會慢很多。
+
+```bash
+cd ~
+```
 
 ```bash
 git clone https://github.com/Kurihararyder/1151-py-final-project.git
 ```
 
 ```bash
-cd 1151-py-final-project
+cd ~/1151-py-final-project
 ```
 
-**下載 ZIP**：沒有 Git 的話，到 GitHub 專案頁按綠色的 **Code** → **Download ZIP**，解壓縮後在終端機用 `cd` 進到那個資料夾。之後要更新就得重新下載一次 ZIP。
+想用 Windows 的檔案總管看專案資料夾，在這個資料夾裡輸入 `explorer.exe .`（最後有一個點）。
 
-### 3. 建立虛擬環境
-
-虛擬環境會把這個專案用的套件裝在專案資料夾裡的 `.venv`，不會影響電腦上其他 Python 程式。
-
-**Windows（PowerShell）**
-
-```powershell
-python -m venv .venv
-```
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-如果出現「因為這個系統上已停用指令碼執行」，先執行下面這行，再重新啟用一次：
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-**macOS / Linux**
+### 4. 建立虛擬環境並安裝套件
 
 ```bash
 python3 -m venv .venv
@@ -87,9 +99,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-啟用成功後，終端機每一行最前面會出現 `(.venv)`。之後每次打開新的終端機，都要先 `cd` 到專案資料夾再啟用一次。
-
-### 4. 安裝套件
+啟用成功後，提示字元最前面會多出 `(.venv)`。接著安裝套件：
 
 ```bash
 pip install -r requirements.txt
@@ -103,37 +113,51 @@ pip install -r requirements.txt
 python app.py
 ```
 
-看到 `Running on http://127.0.0.1:5000` 後，用瀏覽器打開 <http://127.0.0.1:5000>。要關掉伺服器，在終端機按 `Ctrl + C`。
+看到 `Running on http://127.0.0.1:5000` 後，用 **Windows 的瀏覽器**（Chrome、Edge 都可以）打開 <http://localhost:5000>。
 
-**5000 埠被占用**（macOS 常見，因為 AirPlay 接收器用了 5000）：換一個埠啟動，然後打開 <http://127.0.0.1:5001>。
+要關掉伺服器，回到 Ubuntu 終端機按 `Ctrl + C`。
 
-macOS / Linux：
+### 之後每次示範
+
+每次打開新的 Ubuntu 終端機，都要先進到資料夾、啟用虛擬環境，再啟動：
 
 ```bash
-PORT=5001 python app.py
+cd ~/1151-py-final-project
 ```
 
-Windows（PowerShell）：
+```bash
+source .venv/bin/activate
+```
 
-```powershell
-$env:PORT=5001; python app.py
+```bash
+python app.py
 ```
 
 ## 更新
 
-專案有新版本時，在專案資料夾裡依序執行：
+專案有新版本時，在 **Ubuntu 終端機** 依序輸入。伺服器如果還開著，先按 `Ctrl + C` 關掉。
+
+```bash
+cd ~/1151-py-final-project
+```
 
 ```bash
 git pull
 ```
 
-先啟用虛擬環境（Windows 是 `.venv\Scripts\Activate.ps1`，macOS / Linux 是 `source .venv/bin/activate`），再更新套件：
+```bash
+source .venv/bin/activate
+```
 
 ```bash
 pip install -r requirements.txt --upgrade
 ```
 
-最後重新啟動伺服器：如果它還開著，先按 `Ctrl + C` 關掉，再執行 `python app.py`。瀏覽器按 `Ctrl + Shift + R`（macOS 是 `Cmd + Shift + R`）強制重新整理，才會載入新的樣式。
+```bash
+python app.py
+```
+
+回到 Windows 瀏覽器按 `Ctrl + Shift + R` 強制重新整理，才會載入新的樣式和程式。
 
 存好的方案在 `data/plans/`，`git pull` 不會動到它們。
 
@@ -147,9 +171,20 @@ git stash
 git pull
 ```
 
+## 遇到問題
+
+| 狀況 | 怎麼辦 |
+| --- | --- |
+| `python3 -m venv .venv` 出現 `ensurepip is not available` | 少了 venv 套件，執行 `sudo apt install -y python3-venv`，再建一次 |
+| `pip install` 出現 `externally-managed-environment` | 虛擬環境沒啟用，先執行 `source .venv/bin/activate`，確認提示字元有 `(.venv)` |
+| `python: command not found` | 虛擬環境沒啟用；沒有虛擬環境時要打 `python3` |
+| `Address already in use`（5000 埠被占用） | 換一個埠：`PORT=5001 python app.py`，瀏覽器改開 <http://localhost:5001> |
+| 伺服器有跑，Windows 瀏覽器卻打不開 localhost | 改用 `HOST=0.0.0.0 python app.py` 啟動，在 Ubuntu 輸入 `hostname -I` 查 WSL 的 IP，瀏覽器開 `http://那個IP:5000`。這個模式會自動關掉 debug |
+| 網頁顯示「讀不到課綱系統」 | 在 Ubuntu 輸入 `curl -I https://mypu.pu.edu.tw` 看網路通不通；學校網站偶爾會暫時沒回應，等一下再重新整理 |
+
 ## 其他指令
 
-以下都要先啟用虛擬環境。
+以下都在 Ubuntu 終端機、專案資料夾裡執行，而且要先啟用虛擬環境（`source .venv/bin/activate`）。
 
 ### 命令列爬蟲
 
