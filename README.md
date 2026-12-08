@@ -2,6 +2,8 @@
 
 115-1 Python 期末專題。用爬蟲即時抓靜宜大學的課程與修課人數，在網頁上排出一週課表，衝堂直接標出來，排好的課表可以存檔。
 
+**線上展示（不用安裝）：<https://kurihararyder.github.io/1151-py-final-project/>**，說明見 [GitHub Pages 展示版](#github-pages-展示版)。
+
 資料來源：
 
 - 課程：[靜宜大學課綱查詢系統](https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/)
@@ -321,6 +323,43 @@ python app.py
 | 伺服器有跑，Windows 瀏覽器卻打不開 localhost | 改用 `HOST=0.0.0.0 python app.py` 啟動，在 Ubuntu 輸入 `hostname -I` 查 WSL 的 IP，瀏覽器開 `http://那個IP:5000`。這個模式會自動關掉 debug |
 | 網頁顯示「讀不到課綱系統」 | 在 Ubuntu 輸入 `curl -I https://mypu.pu.edu.tw` 看網路通不通；學校網站偶爾會暫時沒回應，等一下再重新整理 |
 
+## GitHub Pages 展示版
+
+不用安裝，打開網址就能用：**<https://kurihararyder.github.io/1151-py-final-project/>**
+
+GitHub Pages 只能放檔案、不能跑 Python，瀏覽器也不能直接連學校網站，所以展示版是「先爬好再放上去」：GitHub Actions 每天台灣時間 06:23 和 18:23 自動執行 `build_static.py`，把整學期的課程和修課人數存成 JSON 發布出去，網頁再從 JSON 查詢。
+
+| | 本機版（`python app.py`） | GitHub Pages 展示版 |
+| --- | --- | --- |
+| 課程資料 | 即時向課綱系統查 | 最新兩個學期的快照，每天更新兩次 |
+| 修課人數 | 即時查詢 | 快照，網頁上方會寫資料時間 |
+| 查詢條件 | 全部 | 全部，結果和課綱系統一樣 |
+| 存檔 | `data/plans/` 資料夾 | 這台電腦的瀏覽器裡（換電腦就沒有） |
+| 要安裝 | Python、Git | 不用 |
+
+### 第一次設定（只要做一次）
+
+1. 到 GitHub 專案頁面，點上方的 **Settings**，左邊選 **Pages**。
+2. **Build and deployment** 底下的 **Source** 選 **GitHub Actions**。
+3. 點上方的 **Actions**，左邊選 **GitHub Pages**，右邊按 **Run workflow** → **Run workflow**。
+4. 等它跑完（第一次要查八百多個開課班級，大約 20～30 分鐘；之後一週內會沿用，只要幾分鐘），兩個步驟都打勾就好了，網址會顯示在 deploy 那一格。
+
+### 上台前想要最新的人數
+
+到 **Actions** → **GitHub Pages** → **Run workflow** 手動跑一次，跑完後網頁按 `Ctrl + Shift + R` 重新整理。
+
+### 在自己電腦預覽展示版
+
+```bash
+python build_static.py
+```
+
+```bash
+python -m http.server 8000 -d site
+```
+
+瀏覽器開 <http://localhost:8000>。`build_static.py` 的選項可以用 `python build_static.py --help` 查，例如 `--semesters 1152` 只做一個學期、`--no-seats` 不抓人數。
+
 ## 其他指令
 
 以下都在 Ubuntu 終端機、專案資料夾裡執行，而且要先啟用虛擬環境（`source .venv/bin/activate`）。
@@ -348,6 +387,7 @@ python -m pytest
 ```
 app.py                  Flask 伺服器與 API
 crawl.py                命令列爬蟲
+build_static.py         產生 GitHub Pages 展示版（site/）
 pu_course/
   catalog.py            課綱查詢系統爬蟲（CSRF token、查詢、下拉選單）
   seats.py              即時修課人數爬蟲
@@ -357,6 +397,8 @@ templates/index.html    網頁
 static/css/             樣式（tokens.css 放顏色與字型）
 static/img/campus.jpg   首頁上方的校園照片
 static/js/app.js        前端互動
+static/js/static-site.js 展示版用：讀 JSON 代替 API
+.github/workflows/      自動發布到 GitHub Pages
 tests/                  單元測試
 data/plans/             存檔的方案
 ```

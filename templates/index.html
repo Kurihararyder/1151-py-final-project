@@ -29,7 +29,7 @@
         <button class="btn btn--primary" type="submit">查詢</button>
         <button class="btn btn--ghost" type="button" id="open-filters" aria-haspopup="dialog">查詢條件<span class="btn__count" id="filter-count" hidden></span></button>
       </form>
-      <p class="hero__phase"><span class="pill">即時人數</span> <span id="phase">讀取中</span></p>
+      <p class="hero__phase"><span class="pill">{{ "人數快照" if static_site else "即時人數" }}</span> <span id="phase">讀取中</span></p>
     </div>
   </header>
 
@@ -120,7 +120,8 @@
   </main>
 
   <footer class="container source-note">
-    <p>課程資料即時取自<a href="https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/" target="_blank" rel="noopener">靜宜大學課綱查詢系統</a>，修課人數取自<a href="https://alcat.pu.edu.tw/choice/q_person.php" target="_blank" rel="noopener">即時修課人數查詢</a>。這是 Python 課的期末專題，不是學校官方系統；這裡只做預排，正式選課請到學校選課系統。</p>
+    {% if static_site %}<p class="source-note__static">這是放在 GitHub Pages 的展示版：課程和修課人數是 {{ built_at }} 從學校網站爬下來的快照，每天自動更新；存檔只會存在這台電腦的瀏覽器。要看即時資料，請照 README 在自己電腦執行 <code>python app.py</code>。</p>{% endif %}
+    <p>課程資料{{ "" if static_site else "即時" }}取自<a href="https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/" target="_blank" rel="noopener">靜宜大學課綱查詢系統</a>，修課人數取自<a href="https://alcat.pu.edu.tw/choice/q_person.php" target="_blank" rel="noopener">即時修課人數查詢</a>。這是 Python 課的期末專題，不是學校官方系統；這裡只做預排，正式選課請到學校選課系統。</p>
   </footer>
 
   <!-- 查詢條件（欄位與課綱查詢系統相同） -->
@@ -162,6 +163,7 @@
     </form>
   </dialog>
 
+  {% if static_site %}<script src="{{ url_for('static', filename='js/static-site.js') }}"></script>{% endif %}
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

@@ -31,6 +31,7 @@ function periodRange(first, last = first) {
 // ---------- API ----------
 
 async function api(path, options = {}) {
+  if (window.STATIC_SITE) return window.STATIC_SITE.api(path, options);  // GitHub Pages 版：讀 JSON，不連伺服器
   const init = { ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } };
   if (init.body && typeof init.body !== "string") init.body = JSON.stringify(init.body);
   const res = await fetch(path, init);
@@ -703,7 +704,7 @@ function bindEvents() {
     await withBusy(e.submitter || $("#save-form button"), async () => {
       try {
         await api("/api/plans", { method: "POST", body: { name, ...state.plan } });
-        setStatus(`已存成「${name}」，檔案在 data/plans 資料夾。`);
+        setStatus(`已存成「${name}」，${window.STATIC_SITE ? "存在這台電腦的瀏覽器裡" : "檔案在 data/plans 資料夾"}。`);
         await loadPlanList();
         $("#plan-select").value = name;
       } catch (err) { setStatus(`存檔失敗：${err.message}`, { error: true }); }
@@ -727,8 +728,10 @@ function bindEvents() {
   });
 
   $("#export-csv").addEventListener("click", async () => {
-    const res = await fetch("/api/export.csv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state.plan) });
-    const url = URL.createObjectURL(await res.blob());
+    const blob = window.STATIC_SITE
+      ? window.STATIC_SITE.csv(state.plan)
+      : await (await fetch("/api/export.csv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state.plan) })).blob();
+    const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement("a"), { href: url, download: `${$("#plan-name").value.trim() || "課表"}.csv` });
     document.body.append(a);
     a.click();

@@ -9,3 +9,7 @@ venv/
 data/plans/*.json
 data/courses_*.json
 data/courses_*.csv
+
+# GitHub Pages 靜態版的輸出和快取（build_static.py 產生）
+site/
+.cache/
