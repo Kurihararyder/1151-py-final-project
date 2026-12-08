@@ -42,12 +42,15 @@ def crawl_courses(args: argparse.Namespace) -> None:
 
 def crawl_seats(args: argparse.Namespace) -> None:
     checker = SeatsChecker()
-    print(checker.phase())
+    print(checker.phase()["phase"])
     for r in checker.check_many(args.codes):
-        if r["found"]:
-            print(f"{r['code']}  {r['name']}  上限 {r['capacity']}  已選 {r['enrolled']}  餘額 {r['remain']}")
-        else:
+        if not r["found"]:
             print(f"{r['code']}  {r['message']}")
+        elif r["kind"] == "enrolled":
+            print(f"{r['code']}  {r['name']}  上限 {r['capacity']}  已選 {r['enrolled']}  餘額 {r['remain']}")
+        else:  # 初選階段只有登記人數
+            wishes = f"  各志願 {r['wishes']}" if r["kind"] == "wishes" else ""
+            print(f"{r['code']}  {r['name']}  上限 {r['capacity']}  登記 {r['registered']}{wishes}")
 
 
 def main() -> None:

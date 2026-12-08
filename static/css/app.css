@@ -113,6 +113,10 @@ select.field { appearance: none; padding-right: var(--space-xl); background-imag
 .course-name { font-weight: 700; font-size: var(--text-md); line-height: 1.4; }
 .course-sub { margin-top: var(--space-3xs); color: var(--color-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .full { font-weight: 700; color: var(--color-error); }
+.col-seat { white-space: nowrap; }
+.seat { font-weight: 700; font-variant-numeric: tabular-nums; }
+.seat small { display: block; font-weight: 400; font-size: var(--text-xs); color: var(--color-muted); }
+.seat--full { color: var(--color-error); }
 .no-time { color: var(--color-muted); }
 .teacher a { color: var(--color-ink); text-decoration-color: var(--color-rule-strong); }
 .teacher a:hover { text-decoration-color: currentColor; }

@@ -15,7 +15,8 @@ const state = {
   results: null,          // { yearsem, courses, label }
   shown: PAGE_SIZE,
   plan: { yearsem: "", courses: [] },
-  live: {},               // 選課代號 → alcat 即時餘額
+  live: {},               // "學期:選課代號" → alcat 即時人數
+  liveYearsem: "",        // 修課人數查詢目前開放的學期，例如 "1152"
   checking: new Set(),
   preview: null,
   undo: null,
@@ -180,15 +181,87 @@ function teacherHtml(teachers) {
   return teachers.length > 1 ? `${name} 等 ${teachers.length} 位` : name;
 }
 
-function remainHtml(c) {
-  if (c.remain === null || c.remain === undefined) return `<span class="no-time">無資料</span>`;
-  return c.remain === 0 ? `<span class="full">額滿</span>` : String(c.remain);
+// ---------- 即時人數 ----------
+
+const liveKey = (yearsem, code) => `${yearsem}:${code}`;
+const hasLiveData = (yearsem) => !state.liveYearsem || yearsem === state.liveYearsem;
+
+// 修課人數查詢的表格會隨選課階段改變，統一整理成一格要顯示的內容
+function seatSummary(live) {
+  if (live.kind === "enrolled") {
+    return { main: live.remain === 0 ? "額滿" : `餘 ${live.remain}`, detail: `${live.enrolled}/${live.capacity} 人`, tone: live.remain === 0 ? "full" : "" };
+  }
+  // 初選階段：登記不代表選上，之後還要依優先權排序
+  const what = live.kind === "wishes" ? "志願" : "登記";
+  const notes = [`${live.stage || "初選"}：登記不代表選上`];
+  if (live.kind === "wishes") notes.push(`第 1～${live.wishes.length} 志願：${live.wishes.join("、")} 人`);
+  if (!live.capacity) return { main: `${what} ${live.registered}`, detail: "上限未定", title: notes.join("\n") };
+  const over = live.registered > live.capacity;
+  if (over) notes.push("登記人數超過上限，要依優先權排序");
+  return { main: `${live.registered}/${live.capacity}`, detail: `${what}/上限`, tone: over ? "full" : "", title: notes.join("\n") };
+}
+
+function isFull(c, yearsem) {
+  const live = state.live[liveKey(yearsem, c.code)];
+  if (live && live.found) return live.kind === "enrolled" ? live.remain === 0 : live.capacity > 0 && live.registered >= live.capacity;
+  return c.remain === 0;
+}
+
+function remainHtml(c, yearsem) {
+  const key = liveKey(yearsem, c.code);
+  const live = state.live[key];
+  if (live && live.found) {
+    const { main, detail, tone, title } = seatSummary(live);
+    return `<span class="seat${tone ? ` seat--${tone}` : ""}"${title ? ` title="${esc(title)}"` : ""}>${esc(main)}<small>${esc(detail)}</small></span>`;
+  }
+  if (live) return `<span class="no-time">${esc(live.message)}</span>`;
+  if (state.checking.has(key)) return `<span class="no-time">查詢中</span>`;
+  if (c.remain !== null && c.remain !== undefined) return c.remain === 0 ? `<span class="full">額滿</span>` : String(c.remain);
+  return `<span class="no-time">${hasLiveData(yearsem) ? "…" : "無資料"}</span>`;
+}
+
+// 結果表捲到哪查到哪，不要一次對學校網站送幾百個查詢
+const seatQueue = new Set();
+let seatTimer = 0;
+const seatObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    seatObserver.unobserve(entry.target);
+    seatQueue.add(entry.target.dataset.code);
+  }
+  clearTimeout(seatTimer);
+  seatTimer = setTimeout(() => {
+    const codes = [...seatQueue];
+    seatQueue.clear();
+    if (state.results && codes.length) checkSeats(codes, state.results.yearsem, { quiet: true });
+  }, 200);
+}, { rootMargin: "200px 0px" });
+
+function watchResultSeats() {
+  seatObserver.disconnect();
+  seatQueue.clear();
+  if (!state.results || !hasLiveData(state.results.yearsem)) return;
+  const { yearsem } = state.results;
+  document.querySelectorAll("#results tr[data-code]").forEach((row) => {
+    const key = liveKey(yearsem, row.dataset.code);
+    if (!state.live[key] && !state.checking.has(key)) seatObserver.observe(row);
+  });
+}
+
+function updateResultSeats(codes) {
+  if (!state.results) return;
+  if ($("#only-open").checked) { renderResults(); return; }
+  const byCode = new Map(state.results.courses.map((c) => [c.code, c]));
+  for (const code of codes) {
+    const cell = $(`#results tr[data-code="${CSS.escape(code)}"] .col-seat`);
+    if (cell && byCode.has(code)) cell.innerHTML = remainHtml(byCode.get(code), state.results.yearsem);
+  }
 }
 
 function visibleResults() {
   let list = state.results.courses;
   if ($("#only-free").checked) list = list.filter((c) => inPlan(c.code) || !clashesWith(c, state.plan.courses).length);
-  if ($("#only-open").checked) list = list.filter((c) => c.remain === null || c.remain > 0);
+  if ($("#only-open").checked) list = list.filter((c) => !isFull(c, state.results.yearsem));
   return list;
 }
 
@@ -223,7 +296,7 @@ function renderResults() {
       <td class="teacher" data-label="教師">${teacherHtml(c.teachers)}</td>
       <td class="col-time" data-label="時間">${c.placeTime ? esc(c.placeTime) : `<span class="no-time">未排時間</span>`}
         ${clash.length ? `<span class="clash-note">和 ${clash.map(esc).join("、")} 衝堂</span>` : ""}</td>
-      <td class="col-num" data-label="餘額">${remainHtml(c)}</td>
+      <td class="col-num col-seat" data-label="名額">${remainHtml(c, yearsem)}</td>
       <td><button class="btn btn--small" type="button" data-toggle="${esc(c.code)}" aria-label="${added ? "移除" : "加入"} ${esc(c.name)}">${added ? "移除" : "加入"}</button></td>
     </tr>`;
   }).join("");
@@ -233,8 +306,9 @@ function renderResults() {
 
   box.innerHTML = `<table class="course-table">
     <thead><tr><th scope="col">代號</th><th scope="col">課程名稱</th><th scope="col">修別</th><th scope="col">學分</th>
-    <th scope="col">授課教師</th><th scope="col">時間地點</th><th scope="col">餘額</th><th scope="col"><span class="visually-hidden">動作</span></th></tr></thead>
+    <th scope="col">授課教師</th><th scope="col">時間地點</th><th scope="col">名額</th><th scope="col"><span class="visually-hidden">動作</span></th></tr></thead>
     <tbody>${rows}</tbody></table>${more}`;
+  watchResultSeats();
 }
 
 // ---------- 畫面：課表 ----------
@@ -347,10 +421,12 @@ function blockHtml(run, days, clashClass, kind, badge = "") {
 // ---------- 畫面：已選課程 ----------
 
 function seatsHtml(c) {
-  if (state.checking.has(c.code)) return `查詢中…`;
-  const live = state.live[c.code];
+  const key = liveKey(state.plan.yearsem, c.code);
+  if (state.checking.has(key)) return `查詢中…`;
+  const live = state.live[key];
   if (live && live.found) {
-    return `${live.remain === 0 ? `<span class="full">額滿</span>` : `餘 ${live.remain}`}<small>${live.enrolled}/${live.capacity} 人，${esc(live.checkedAt)}</small>`;
+    const { main, detail, tone, title } = seatSummary(live);
+    return `<span class="${tone === "full" ? "full" : ""}"${title ? ` title="${esc(title)}"` : ""}>${esc(main)}</span><small>${esc(detail)}，${esc(live.checkedAt)}</small>`;
   }
   if (live && !live.found) return `<small>${esc(live.message)}</small>`;
   if (c.remain !== null && c.remain !== undefined) return `餘 ${c.remain}<small>課綱資料</small>`;
@@ -492,18 +568,23 @@ async function addByCodes(text) {
   });
 }
 
-async function checkSeats(codes) {
+// 到修課人數查詢抓即時人數；quiet 是結果表自動查的，失敗不跳訊息
+async function checkSeats(codes, yearsem = state.plan.yearsem, { quiet = false } = {}) {
   if (!codes.length) return;
-  codes.forEach((c) => state.checking.add(c));
+  const keys = codes.map((c) => liveKey(yearsem, c));
+  keys.forEach((k) => state.checking.add(k));
   renderPlan();
   try {
-    const rows = await api("/api/seats", { method: "POST", body: { codes } });
-    rows.forEach((r) => (state.live[r.code] = r));
+    for (let i = 0; i < codes.length; i += 40) {
+      const rows = await api("/api/seats", { method: "POST", body: { codes: codes.slice(i, i + 40), yearsem } });
+      rows.forEach((r) => (state.live[liveKey(yearsem, r.code)] = r));
+    }
   } catch (err) {
-    setStatus(`查不到即時餘額：${err.message}`, { error: true });
+    if (!quiet) setStatus(`查不到即時人數：${err.message}`, { error: true });
   } finally {
-    codes.forEach((c) => state.checking.delete(c));
+    keys.forEach((k) => state.checking.delete(k));
     renderPlan();
+    if (state.results && state.results.yearsem === yearsem) updateResultSeats(codes);
   }
 }
 
@@ -694,7 +775,11 @@ async function init() {
   } catch { /* 壞掉的暫存就不管它 */ }
 
   api("/api/seats/phase")
-    .then((d) => ($("#phase").textContent = d.phase || "目前不開放查詢"))
+    .then((d) => {
+      $("#phase").textContent = d.phase || "目前不開放查詢";
+      state.liveYearsem = d.yearsem || "";
+      if (state.results) renderResults();
+    })
     .catch(() => ($("#phase").textContent = "連不上修課人數查詢"));
   loadPlanList();
 

@@ -54,7 +54,8 @@ SEATS_PAGE = """<html><body><h2>選課代號：0793</h2><h2>科目名稱：計�
 
 def test_seats_page():
     assert parse_seats_page("0793", SEATS_PAGE) == {
-        "code": "0793", "found": True, "name": "計算機程式設計(一)", "capacity": 60, "enrolled": 52, "remain": 8,
+        "code": "0793", "found": True, "name": "計算機程式設計(一)", "stage": "", "capacity": 60,
+        "kind": "enrolled", "enrolled": 52, "remain": 8,
     }
 
 
@@ -85,3 +86,29 @@ def test_by_code_rejects_bad_input():
     assert bad.status_code == 400 and "07a3" in bad.get_json()["error"]
     many = client.post("/api/courses/by-code", json={"codes": [f"{i:04d}" for i in range(21)]})
     assert many.status_code == 400
+
+
+def _seats_page(rows: str, stage: str = "第一階段（初選）") -> str:
+    return f"""<html><body><h2>選課代號：1681</h2><h2>科目名稱：基礎日文(二)</h2>
+    {stage}<br><table><tr><td>人數上限</td><td>50</td></tr>{rows}</table></body></html>"""
+
+
+def test_seats_first_stage_registered():
+    from pu_course.seats import parse_seats_page
+    r = parse_seats_page("1681", _seats_page("<tr><td>一階加選人數</td><td>47</td></tr>"))
+    assert r["kind"] == "registered" and r["capacity"] == 50 and r["registered"] == 47
+    assert r["stage"] == "第一階段（初選）" and "remain" not in r
+
+
+def test_seats_first_stage_wishes():
+    from pu_course.seats import parse_seats_page
+    rows = "".join(f"<tr><td>一階第{i}志願</td><td>{n}</td></tr>" for i, n in [(2, 3), (1, 5), (10, 1)])
+    r = parse_seats_page("2267", _seats_page(rows))
+    assert r["kind"] == "wishes" and r["wishes"] == [5, 3, 1] and r["registered"] == 9
+
+
+def test_seats_term_from_phase_text():
+    from pu_course.seats import yearsem_of
+    assert yearsem_of("115下學期第一階段") == "1152"
+    assert yearsem_of("115上學期第三階段（加退選）") == "1151"
+    assert yearsem_of("") == ""

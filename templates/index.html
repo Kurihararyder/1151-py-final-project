@@ -29,7 +29,7 @@
         <button class="btn btn--primary" type="submit">查詢</button>
         <button class="btn btn--ghost" type="button" id="open-filters" aria-haspopup="dialog">查詢條件<span class="btn__count" id="filter-count" hidden></span></button>
       </form>
-      <p class="hero__phase"><span class="pill">即時餘額</span> <span id="phase">讀取中</span></p>
+      <p class="hero__phase"><span class="pill">即時人數</span> <span id="phase">讀取中</span></p>
     </div>
   </header>
 
@@ -44,7 +44,7 @@
         <p class="results-bar__meta" id="results-meta" aria-live="polite"></p>
         <div class="results-bar__toggles" id="result-toggles" hidden>
           <label class="check"><input type="checkbox" id="only-free"> 不顯示會衝堂的課</label>
-          <label class="check"><input type="checkbox" id="only-open"> 只看還有餘額</label>
+          <label class="check"><input type="checkbox" id="only-open"> 只看還有名額</label>
         </div>
       </div>
 
@@ -92,7 +92,7 @@
       <div class="plan-list">
         <div class="plan-list__head">
           <h3>已選課程</h3>
-          <button class="btn btn--small" type="button" id="refresh-seats">更新即時餘額</button>
+          <button class="btn btn--small" type="button" id="refresh-seats">更新即時人數</button>
         </div>
         <ol id="plan-courses"></ol>
         <p class="status" id="plan-status" role="status"></p>
@@ -120,7 +120,7 @@
   </main>
 
   <footer class="container source-note">
-    <p>課程資料即時取自<a href="https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/" target="_blank" rel="noopener">靜宜大學課綱查詢系統</a>，餘額取自<a href="https://alcat.pu.edu.tw/choice/q_person.php" target="_blank" rel="noopener">即時修課人數查詢</a>。這是 Python 課的期末專題，不是學校官方系統；這裡只做預排，正式選課請到學校選課系統。</p>
+    <p>課程資料即時取自<a href="https://mypu.pu.edu.tw/Framework/Academic/CourseCatalogSys/" target="_blank" rel="noopener">靜宜大學課綱查詢系統</a>，修課人數取自<a href="https://alcat.pu.edu.tw/choice/q_person.php" target="_blank" rel="noopener">即時修課人數查詢</a>。這是 Python 課的期末專題，不是學校官方系統；這裡只做預排，正式選課請到學校選課系統。</p>
   </footer>
 
   <!-- 查詢條件（欄位與課綱查詢系統相同） -->

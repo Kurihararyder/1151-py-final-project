@@ -102,15 +102,26 @@ def courses_by_code():
 
 @app.get("/api/seats/phase")
 def seats_phase():
-    return jsonify(phase=seats.phase())
+    return jsonify(seats.phase())
 
 
 @app.post("/api/seats")
 def seats_many():
-    codes = (request.get_json(silent=True) or {}).get("codes", [])
+    body = request.get_json(silent=True) or {}
+    codes = body.get("codes", [])
     if not isinstance(codes, list) or len(codes) > 40:
         raise ValueError("一次最多查 40 門課")
-    return jsonify(seats.check_many([str(c) for c in codes]))
+    codes = [str(c) for c in codes]
+    # 修課人數查詢只有目前這個學期；別的學期同一個代號是另一門課，不能拿來用
+    try:
+        current = seats.phase()
+    except SeatsError:
+        current = {"yearsem": ""}
+    yearsem = str(body.get("yearsem", ""))
+    if yearsem and current["yearsem"] and yearsem != current["yearsem"]:
+        message = f"即時人數只查得到{current['term']}"
+        return jsonify([{"code": c, "found": False, "message": message} for c in codes])
+    return jsonify(seats.check_many(codes))
 
 
 # ---------- 方案存檔 ----------
