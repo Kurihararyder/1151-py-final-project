@@ -36,9 +36,13 @@ from pu_course.timeslot import PERIOD_TIMES
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / ".cache" / "static-build"
 
-# 每個選項都要查一次的下拉選單；category 的「不限」是 1，其他是空字串
+# 每個選項都要查一次的下拉選單
 INDEXED_FIELDS = ["weekand", "classHour", "courseBuilding", "courseType", "category", "language"]
-ANY = {"", "1"}
+
+
+def is_any(field: str, value: str) -> bool:
+    """「不限」選項：課程種類的不限是 1，其他欄位是空字串（星期的 1 是星期一）。"""
+    return value == "" or (field == "category" and value == "1")
 
 
 def log(message: str) -> None:
@@ -74,7 +78,7 @@ class Pool:
 def build_index(pool: Pool, yearsem: str, options: dict) -> dict:
     """查出每個下拉選項對應的課程代號。回傳 units、classes、index。"""
     base = {"fullYearsem": yearsem}
-    jobs = [(field, o["value"]) for field in INDEXED_FIELDS for o in options[field] if o["value"] not in ANY]
+    jobs = [(field, o["value"]) for field in INDEXED_FIELDS for o in options[field] if not is_any(field, o["value"])]
     log(f"{yearsem}：查 {len(jobs)} 個一般選項")
     found = pool.map(lambda job: pool.codes({**base, job[0]: job[1]}), jobs)
     index: dict[str, dict[str, list[str]]] = {field: {} for field in INDEXED_FIELDS + ["offerUnit", "offerClass"]}

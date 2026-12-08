@@ -211,7 +211,7 @@ select.field { appearance: none; padding-right: var(--space-xl); background-imag
 
 .source-note { padding-block: var(--space-md) var(--space-xl); font-size: var(--text-sm); color: var(--color-muted); }
 .source-note a { color: var(--color-ink); }
-.source-note__static { margin-bottom: var(--space-xs); color: var(--color-ink); }
+.source-note__static { max-width: 65ch; margin-bottom: var(--space-xs); color: var(--color-ink); }
 
 /* ---------- 查詢條件 dialog ---------- */
 

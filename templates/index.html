@@ -21,7 +21,7 @@
         <img class="wordmark__emblem" src="{{ url_for('static', filename='img/pu-emblem.png') }}" alt="" width="48" height="48">靜宜預排課
       </a>
       <h1>排一張不衝堂的課表</h1>
-      <p class="hero__lead">從課綱系統即時查課，看剩餘名額，滑過課程就知道它落在哪一格。</p>
+      <p class="hero__lead">從課綱系統{{ "" if static_site else "即時" }}查課，看剩餘名額，滑過課程就知道它落在哪一格。</p>
       <form class="search" id="quick-form" role="search">
         <label class="visually-hidden" for="quick-q">課程或老師名稱</label>
         <svg class="search__icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>

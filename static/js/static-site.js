@@ -22,12 +22,21 @@
   const INDEXED = ["weekand", "classHour", "courseBuilding", "courseType", "category", "language", "offerUnit", "offerClass"];
 
   function search(data, filters) {
+    const value = (field) => String(filters[field] ?? "").trim();
+    const isAny = (field) => value(field) === "" || (field === "category" && value(field) === "1");  // 課程種類的「不限」是 1
     let list = data.courses;
     for (const field of INDEXED) {
-      const value = String(filters[field] ?? "").trim();
-      if (value === "" || (field === "category" && value === "1")) continue;  // 課程種類的「不限」是 1
-      const codes = new Set(data.index[field][value] || []);
+      if (isAny(field)) continue;
+      if (field === "offerUnit" && !isAny("offerClass")) continue;  // 選了班級就只看班級（通識課也算開給這個班）
+      if ((field === "weekand" || field === "classHour") && !isAny("weekand") && !isAny("classHour")) continue;
+      const codes = new Set(data.index[field][value(field)] || []);
       list = list.filter((c) => codes.has(c.code));
+    }
+    // 星期和節次一起選：要「同一堂課」在那一天的那一節，和課綱系統一樣
+    if (!isAny("weekand") && !isAny("classHour")) {
+      const day = Number(value("weekand"));
+      const period = value("classHour") === "99" ? "N" : value("classHour");
+      list = list.filter((c) => c.slots.some((s) => s.day === day && s.period === period));
     }
     const code = String(filters.selectionCode ?? "").trim();
     const name = String(filters.courseName ?? "").trim();
