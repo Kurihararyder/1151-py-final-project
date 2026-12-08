@@ -140,6 +140,12 @@ select.field { appearance: none; padding-right: var(--space-xl); background-imag
 .plan-head__sem { padding: var(--space-3xs) var(--space-sm); border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent-hover); font-size: var(--text-sm); font-weight: 500; }
 .plan-head__sem:empty { display: none; }
 
+.code-add { display: grid; gap: var(--space-2xs); margin-bottom: var(--space-md); }
+.code-add__label { font-size: var(--text-sm); font-weight: 700; }
+.code-add__row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: var(--space-xs); }
+.code-add__hint { min-height: 1lh; font-size: var(--text-xs); color: var(--color-muted); }
+.code-add__hint--error { color: var(--color-error); font-weight: 700; }
+
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); margin: 0; }
 .figures > div { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-input); background: var(--color-paper); }
 .figures dt { font-size: var(--text-xs); color: var(--color-muted); }

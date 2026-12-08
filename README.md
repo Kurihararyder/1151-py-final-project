@@ -17,6 +17,7 @@
 - **滑過就預覽**：滑鼠移到查詢結果的某一列，右邊課表會用虛線框出那門課的位置；會衝堂的話，框會變成紅色並寫出跟哪門課衝。
 - **一週課表**：必修紅、選修藍、通識綠。同一天連續的節次合成一塊，衝堂的課並排顯示，上方統計課程數、學分、衝堂節數。
 - **節次時間**：課表左邊每一節都標上開始時間，滑到課程方塊上會顯示完整上課時段；查詢條件的「節次」選單也附上時間。對照表在 `pu_course/timeslot.py` 的 `PERIOD_TIMES`，第 2～10 節是用選課系統匯出的課表核對過的，第 1 節、中午、第 11～13 節還沒確認，暫時只顯示節次。
+- **用選課代號快速加入**：右邊課表上方輸入選課代號（例如 `0793 1681`），一次可以加好幾門，用空白或逗號隔開；找不到的代號會列出來，加錯了可以按「復原」。
 - **即時餘額**：加入課表時自動到修課人數查詢抓該門課的上限與已選人數，也可以按「更新即時餘額」一次全部重抓。
 - **篩選**：勾「不顯示會衝堂的課」或「只看還有餘額」。
 - **存檔**：方案存成 `data/plans/方案名稱.json`，之後可以載入；也能匯出 CSV（Excel 開得了）或直接列印課表。目前的課表會自動記在瀏覽器裡，重新整理不會不見。
@@ -30,6 +31,8 @@
 - **Ubuntu 終端機**：開始功能表搜尋「Ubuntu」，或在 PowerShell 輸入 `wsl`。提示字元長得像 `使用者名稱@電腦名稱:~$`。
 
 除了第 1 步，其他指令都在 **Ubuntu 終端機**裡輸入。
+
+> 不想裝 WSL？直接跳到 [Windows（不裝 WSL）](#windows不裝-wsl)，全部在 PowerShell 裡完成。
 
 ### 1. 安裝 WSL（已經裝過就跳過）
 
@@ -170,6 +173,139 @@ git stash
 ```bash
 git pull
 ```
+
+## Windows（不裝 WSL）
+
+不想裝 WSL 的話，也可以直接在 Windows 上跑。下面的指令**全部在 PowerShell 裡輸入**（開始功能表搜尋「PowerShell」，一般權限就可以，不用系統管理員）。
+
+### 1. 安裝 Python 和 Git（已經裝過就跳過）
+
+先檢查有沒有裝過，兩個都印出版本號就直接跳到第 2 步：
+
+```powershell
+py --version
+```
+
+```powershell
+git --version
+```
+
+沒有的話用 winget 安裝（Windows 10/11 內建）：
+
+```powershell
+winget install -e --id Python.Python.3.12
+```
+
+```powershell
+winget install -e --id Git.Git
+```
+
+也可以到 <https://www.python.org/downloads/> 下載安裝檔，安裝第一個畫面記得勾 **Add python.exe to PATH**；Git 到 <https://git-scm.com/download/win> 下載，一路按「Next」即可。
+
+**裝完要把 PowerShell 關掉再重開**，新的指令才找得到。
+
+### 2. 下載專案
+
+```powershell
+cd $HOME
+```
+
+```powershell
+git clone https://github.com/Kurihararyder/1151-py-final-project.git
+```
+
+```powershell
+cd $HOME\1151-py-final-project
+```
+
+專案會放在 `C:\Users\你的使用者名稱\1151-py-final-project`。
+
+### 3. 建立虛擬環境並安裝套件
+
+```powershell
+py -m venv .venv
+```
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+啟用成功的話，提示字元最前面會出現 `(.venv)`。如果出現紅字「**因為這個系統上已停用指令碼執行**」，先執行下面這行（只要做一次），再重新啟用：
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+```powershell
+pip install -r requirements.txt
+```
+
+> 用「命令提示字元（cmd）」而不是 PowerShell 的話，啟用指令改成 `.venv\Scripts\activate.bat`。
+
+### 4. 啟動
+
+```powershell
+python app.py
+```
+
+看到 `Running on http://127.0.0.1:5000` 就成功了，用瀏覽器打開 <http://localhost:5000>。要停止伺服器就在 PowerShell 按 `Ctrl + C`。
+
+5000 埠被占用的話換一個埠（瀏覽器改開 <http://localhost:5001>）：
+
+```powershell
+$env:PORT=5001; python app.py
+```
+
+### 之後每次示範
+
+```powershell
+cd $HOME\1151-py-final-project
+```
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+```powershell
+python app.py
+```
+
+### 更新
+
+伺服器如果還開著，先按 `Ctrl + C` 關掉，然後依序輸入：
+
+```powershell
+cd $HOME\1151-py-final-project
+```
+
+```powershell
+git pull
+```
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+```powershell
+pip install -r requirements.txt --upgrade
+```
+
+```powershell
+python app.py
+```
+
+瀏覽器按 `Ctrl + Shift + R` 強制重新整理。存好的方案在 `data\plans\`，`git pull` 不會動到它們。
+
+### Windows 常見問題
+
+| 狀況 | 怎麼辦 |
+| --- | --- |
+| `py` 或 `python` 找不到 | 安裝完沒有重開 PowerShell；或安裝時沒勾 Add python.exe to PATH，重新執行安裝檔選「Modify」把它勾起來 |
+| 打 `python` 卻跳出 Microsoft Store | 這是 Windows 內建的假捷徑。用 `py` 代替，或到「設定 → 應用程式 → 進階應用程式設定 → 應用程式執行別名」把兩個 python 關掉 |
+| `Activate.ps1` 出現「已停用指令碼執行」 | 執行 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` 後再啟用一次 |
+| `git` 找不到 | 裝完 Git 要重開 PowerShell |
+| `pip install` 裝到系統的 Python | 虛擬環境沒啟用，先執行 `.venv\Scripts\Activate.ps1`，確認提示字元有 `(.venv)` |
+| Windows 防火牆跳出視窗 | 選「取消」或只允許私人網路都可以，自己電腦的瀏覽器開 localhost 不受影響 |
 
 ## 遇到問題
 

@@ -75,3 +75,13 @@ def test_period_times_are_in_order():
     assert starts == sorted(starts)
     for start, end in order:
         assert start < end
+
+
+def test_by_code_rejects_bad_input():
+    from app import app
+    client = app.test_client()
+    assert client.post("/api/courses/by-code", json={"codes": []}).status_code == 400
+    bad = client.post("/api/courses/by-code", json={"codes": ["07a3"]})
+    assert bad.status_code == 400 and "07a3" in bad.get_json()["error"]
+    many = client.post("/api/courses/by-code", json={"codes": [f"{i:04d}" for i in range(21)]})
+    assert many.status_code == 400

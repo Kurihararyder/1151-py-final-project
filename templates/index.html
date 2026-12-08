@@ -65,6 +65,15 @@
         <p class="plan-head__sem" id="plan-sem"></p>
       </div>
 
+      <form class="code-add" id="code-form">
+        <label class="code-add__label" for="code-input">用選課代號快速加入</label>
+        <div class="code-add__row">
+          <input class="field" id="code-input" name="codes" placeholder="0793 1681 2589" inputmode="numeric" autocomplete="off" aria-describedby="code-hint">
+          <button class="btn" type="submit">加入</button>
+        </div>
+        <p class="code-add__hint" id="code-hint">一次可以輸入多個，用空白或逗號隔開。</p>
+      </form>
+
       <dl class="figures">
         <div><dt>課程</dt><dd><span class="figure" id="fig-count">0</span> 門</dd></div>
         <div><dt>學分</dt><dd><span class="figure" id="fig-credit">0</span></dd></div>

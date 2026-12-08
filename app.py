@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+import re
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, render_template, request
@@ -81,6 +82,20 @@ def quick():
     if len(keyword) > 50:
         raise ValueError("文字太長，請輸入短一點再查詢")
     return jsonify(catalog.quick_search(request.args.get("yearsem", ""), keyword))
+
+
+@app.post("/api/courses/by-code")
+def courses_by_code():
+    body = request.get_json(silent=True) or {}
+    codes = list(dict.fromkeys(str(c).strip() for c in body.get("codes", []) if str(c).strip()))
+    if not codes:
+        raise ValueError("請輸入選課代號")
+    if len(codes) > 20:
+        raise ValueError("一次最多加 20 門課")
+    bad = [c for c in codes if not re.fullmatch(r"\d{4}", c)]
+    if bad:
+        raise ValueError(f"選課代號是 4 位數字：{'、'.join(bad)}")
+    return jsonify(catalog.by_codes(str(body.get("yearsem", "")), codes))
 
 
 # ---------- 即時餘額（alcat.pu.edu.tw） ----------

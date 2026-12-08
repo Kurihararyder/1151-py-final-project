@@ -159,6 +159,18 @@ class CourseCatalog:
         raw = self._cached(key, lambda: self._post("fullSearch", data))
         return self._normalise(raw, data["fullYearsem"])
 
+    def by_codes(self, yearsem: str, codes: list[str]) -> dict:
+        """用選課代號一門一門查，回傳找到的課和找不到的代號。"""
+        found, missing = [], []
+        for code in codes:
+            result = self.search({"fullYearsem": yearsem, "selectionCode": code})
+            match = next((c for c in result["courses"] if c["code"] == code), None)
+            if match:
+                found.append(match)
+            else:
+                missing.append(code)
+        return {"yearsem": yearsem, "courses": found, "missing": missing}
+
     def quick_search(self, yearsem: str, keyword: str) -> dict:
         """課綱系統首頁那個「輸入課程或老師名稱」的快速查詢。"""
         data = {"simpleYearsem": yearsem, "searchName": keyword.strip()}

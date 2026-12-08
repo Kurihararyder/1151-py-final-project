@@ -433,13 +433,63 @@ function toggleCourse(code) {
     setStatus(`課表裡是${state.semesters[state.plan.yearsem]}的課，這門是${state.semesters[yearsem]}。先清空課表再加。`, { error: true });
     return;
   }
-  state.plan.yearsem = yearsem;
-  const clash = clashesWith(course, state.plan.courses);
-  state.plan.courses.push(course);
+  const clash = addToPlan(course, yearsem);
   setStatus(clash.length ? `已加入 ${course.name}，但和 ${clash.join("、")} 衝堂。` : `已加入 ${course.name}。`, { error: clash.length > 0 });
   state.preview = null;
   renderAll();
   checkSeats([code]);
+}
+
+// 放進課表，回傳和它衝堂的選課代號
+function addToPlan(course, yearsem) {
+  state.plan.yearsem = yearsem;
+  const clash = clashesWith(course, state.plan.courses);
+  state.plan.courses.push(course);
+  return clash;
+}
+
+// 用選課代號一次加好幾門
+async function addByCodes(text) {
+  const input = $("#code-input");
+  const hint = $("#code-hint");
+  const tokens = text.split(/[\s,，、]+/).filter(Boolean);
+  const bad = tokens.filter((t) => !/^\d{4}$/.test(t));
+  const fail = (msg) => { input.setAttribute("aria-invalid", "true"); hint.textContent = msg; hint.classList.add("code-add__hint--error"); input.focus(); };
+  if (!tokens.length) return fail("請輸入選課代號，例如 0793。");
+  if (bad.length) return fail(`選課代號是 4 位數字，這些不對：${bad.join("、")}`);
+
+  const yearsem = state.plan.yearsem || $("#fullYearsem").value;
+  const codes = [...new Set(tokens)].filter((c) => !inPlan(c));
+  const already = tokens.length - codes.length;
+  if (!codes.length) return fail("這些課都已經在課表裡了。");
+
+  input.setAttribute("aria-invalid", "false");
+  hint.classList.remove("code-add__hint--error");
+  hint.textContent = `查詢 ${codes.length} 門課中…`;
+  const button = $("#code-form button");
+  await withBusy(button, async () => {
+    try {
+      const data = await api("/api/courses/by-code", { method: "POST", body: { yearsem, codes } });
+      const before = snapshot();
+      const clashes = [];
+      for (const course of data.courses) {
+        const clash = addToPlan(course, yearsem);
+        if (clash.length) clashes.push(`${course.code} 和 ${clash.join("、")}`);
+      }
+      const parts = [];
+      if (data.courses.length) parts.push(`已加入 ${data.courses.length} 門：${data.courses.map((c) => c.name).join("、")}。`);
+      if (data.missing.length) parts.push(`${state.semesters[yearsem] || yearsem}找不到：${data.missing.join("、")}。`);
+      if (already) parts.push(`有 ${already} 門已經在課表裡，略過。`);
+      if (clashes.length) parts.push(`衝堂：${clashes.join("；")}。`);
+      setStatus(parts.join(""), { undo: data.courses.length ? before : null, error: data.missing.length > 0 || clashes.length > 0 });
+      hint.textContent = "一次可以輸入多個，用空白或逗號隔開。";
+      if (data.courses.length) input.value = data.missing.join(" ");
+      renderAll();
+      checkSeats(data.courses.map((c) => c.code));
+    } catch (err) {
+      fail(`查詢失敗：${err.message}`);
+    }
+  });
 }
 
 async function checkSeats(codes) {
@@ -557,6 +607,11 @@ function bindEvents() {
   results.addEventListener("mouseover", preview);
   results.addEventListener("focusin", preview);
   results.addEventListener("mouseleave", () => { state.preview = null; results.querySelector("tr.is-previewing")?.classList.remove("is-previewing"); renderTimetable(); });
+
+  $("#code-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    addByCodes($("#code-input").value);
+  });
 
   $("#refresh-seats").addEventListener("click", () => checkSeats(state.plan.courses.map((c) => c.code)));
 
