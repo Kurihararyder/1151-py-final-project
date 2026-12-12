@@ -342,7 +342,7 @@ GitHub Pages 只能放檔案、不能跑 Python，瀏覽器也不能直接連學
 1. 到 GitHub 專案頁面，點上方的 **Settings**，左邊選 **Pages**。
 2. **Build and deployment** 底下的 **Source** 選 **GitHub Actions**。
 3. 點上方的 **Actions**，左邊選 **GitHub Pages**，右邊按 **Run workflow** → **Run workflow**。
-4. 等它跑完（第一次要查八百多個開課班級，大約 20～30 分鐘；之後一週內會沿用，只要幾分鐘），兩個步驟都打勾就好了，網址會顯示在 deploy 那一格。
+4. 等它跑完（大約 20 分鐘：開課班級有八百多個要查，這部分 20 小時內沿用，所以同一天的第二次會快一些），兩個步驟都打勾就好了，網址會顯示在 deploy 那一格。
 
 ### 上台前想要最新的人數
 

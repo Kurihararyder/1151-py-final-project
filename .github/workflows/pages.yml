@@ -41,7 +41,7 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # 開課班級的索引要查八百多次，存起來一週內沿用
+      # 開課班級的索引要查八百多次，存起來 20 小時內沿用（其他選項每次都重查）
       - uses: actions/cache@v5
         with:
           path: .cache/static-build
@@ -50,6 +50,8 @@ jobs:
 
       - name: 爬資料並產生網站
         run: python build_static.py --out site
+        env:
+          TZ: Asia/Taipei   # 網頁上的「資料時間」用台灣時間
 
       - uses: actions/upload-pages-artifact@v5
         with:

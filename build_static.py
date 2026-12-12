@@ -10,7 +10,8 @@ GitHub Pages 只能放檔案、不能跑 Python，瀏覽器也不能直接連學
 2. 查詢條件裡的下拉選單（星期、節次、大樓、修別、課程種類、語言、開課單位、開課班級），
    每個選項都到課綱系統查一次，記下「選這個選項會出現哪些課」。
    網頁上篩選時只要取交集，結果就和課綱系統一模一樣。
-   開課班級有八百多個，很花時間，所以結果存在 .cache/ 裡，一週內重跑直接沿用。
+   開課班級有八百多個，很花時間，所以這部分存在 .cache/ 裡，20 小時內重跑直接沿用；
+   其他選項只要一百多次查詢，每次都重查，學校改了上課時間當天就會跟上。
 3. 目前開放的學期，到修課人數查詢抓每門課的人數（快照）。
 4. 把網頁、CSS、JS、圖片複製到 site/，網頁改用 static-site.js 讀 JSON。
 
@@ -76,12 +77,13 @@ class Pool:
 
 
 def build_index(pool: Pool, yearsem: str, options: dict) -> dict:
-    """查出每個下拉選項對應的課程代號。回傳 units、classes、index。"""
+    """星期、節次、大樓、修別、課程種類、語言、開課單位：約 150 次查詢，每次建置都重查，
+    學校改了上課時間或語言標記，展示版當天就會跟上。回傳 units、index。"""
     base = {"fullYearsem": yearsem}
     jobs = [(field, o["value"]) for field in INDEXED_FIELDS for o in options[field] if not is_any(field, o["value"])]
     log(f"{yearsem}：查 {len(jobs)} 個一般選項")
     found = pool.map(lambda job: pool.codes({**base, job[0]: job[1]}), jobs)
-    index: dict[str, dict[str, list[str]]] = {field: {} for field in INDEXED_FIELDS + ["offerUnit", "offerClass"]}
+    index: dict[str, dict[str, list[str]]] = {field: {} for field in INDEXED_FIELDS + ["offerUnit"]}
     for (field, value), codes in zip(jobs, found):
         index[field][value] = codes
 
@@ -89,7 +91,12 @@ def build_index(pool: Pool, yearsem: str, options: dict) -> dict:
     log(f"{yearsem}：查 {len(units)} 個開課單位")
     for unit, codes in zip(units, pool.map(lambda u: pool.codes({**base, "offerUnit": u["value"]}), units)):
         index["offerUnit"][unit["value"]] = codes
+    return {"units": units, "index": index}
 
+
+def build_class_index(pool: Pool, yearsem: str, units: list[dict]) -> dict:
+    """開課班級要查八百多次，結果另外快取。回傳 classes（下拉選單）和 offerClass 索引。"""
+    base = {"fullYearsem": yearsem}
     classes = dict(zip([u["value"] for u in units], pool.map(lambda u: pool.catalog().offer_classes(yearsem, u["value"]), units)))
     pairs = [(unit, c["value"]) for unit, rows in classes.items() for c in rows]
     log(f"{yearsem}：查 {len(pairs)} 個開課班級（比較久）")
@@ -102,25 +109,24 @@ def build_index(pool: Pool, yearsem: str, options: dict) -> dict:
             log(f"  {done[0]}/{len(pairs)}")
         return codes
 
-    for (_, value), codes in zip(pairs, pool.map(by_class, pairs)):
-        index["offerClass"][value] = codes
-    return {"units": units, "classes": classes, "index": index}
+    offer_class = dict(zip([value for _, value in pairs], pool.map(by_class, pairs)))
+    return {"classes": classes, "offerClass": offer_class}
 
 
-def cached_index(pool: Pool, yearsem: str, options: dict, max_age_days: float) -> dict:
-    path = CACHE / f"{yearsem}.json"
+def cached_class_index(pool: Pool, yearsem: str, units: list[dict], max_age_hours: float) -> dict:
+    path = CACHE / f"{yearsem}-classes.json"
     if path.exists():
         data = json.loads(path.read_text(encoding="utf-8"))
-        age = (time.time() - data.get("builtAt", 0)) / 86400
-        if age < max_age_days:
-            log(f"{yearsem}：沿用 {age:.1f} 天前的選項索引（{path.relative_to(ROOT)}）")
+        age = (time.time() - data.get("builtAt", 0)) / 3600
+        if age < max_age_hours:
+            log(f"{yearsem}：開課班級沿用 {age:.1f} 小時前的索引（{path.relative_to(ROOT)}）")
             return data
-    data = {"builtAt": time.time(), **build_index(pool, yearsem, options)}
+    data = {"builtAt": time.time(), **build_class_index(pool, yearsem, units)}
     dump(path, data)
     return data
 
 
-def build_semester(pool: Pool, yearsem: str, options: dict, max_age_days: float) -> dict:
+def build_semester(pool: Pool, yearsem: str, options: dict, class_hours: float) -> dict:
     catalog = pool.catalog()
     raw = catalog._post("fullSearch", {"fullYearsem": yearsem, "category": "1"})
     courses = catalog._normalise(raw, yearsem)["courses"]
@@ -130,7 +136,10 @@ def build_semester(pool: Pool, yearsem: str, options: dict, max_age_days: float)
         if raw_names.get(c["code"], c["name"]) != c["name"]:
             c["baseName"] = raw_names[c["code"]]
     log(f"{yearsem}：{len(courses)} 門課")
-    return {"yearsem": yearsem, "courses": courses, **cached_index(pool, yearsem, options, max_age_days)}
+    basic = build_index(pool, yearsem, options)
+    by_class = cached_class_index(pool, yearsem, basic["units"], class_hours)
+    basic["index"]["offerClass"] = by_class["offerClass"]
+    return {"yearsem": yearsem, "courses": courses, "units": basic["units"], "classes": by_class["classes"], "index": basic["index"]}
 
 
 def build_seats(yearsem: str, codes: list[str], workers: int) -> dict:
@@ -153,7 +162,7 @@ def main() -> None:
     parser.add_argument("--out", default="site", help="輸出資料夾（預設 site）")
     parser.add_argument("--semesters", nargs="*", help="要做的學期，例如 1152 1151；預設最新兩個學期")
     parser.add_argument("--workers", type=int, default=3, help="同時查詢幾個（預設 3，別開太多）")
-    parser.add_argument("--index-days", type=float, default=7, help="選項索引幾天內沿用（預設 7）")
+    parser.add_argument("--class-hours", type=float, default=20, help="開課班級索引幾小時內沿用（預設 20，其他選項每次都重查）")
     parser.add_argument("--no-seats", action="store_true", help="不抓修課人數")
     args = parser.parse_args()
 
@@ -168,7 +177,7 @@ def main() -> None:
 
     labels = {o["value"]: o["label"] for o in options["fullYearsem"]}
     for yearsem in semesters:
-        dump(out / "data" / f"{yearsem}.json", build_semester(pool, yearsem, options, args.index_days))
+        dump(out / "data" / f"{yearsem}.json", build_semester(pool, yearsem, options, args.class_hours))
 
     seats_info = {"phase": "", "yearsem": "", "term": "", "seats": {}}
     if not args.no_seats:
